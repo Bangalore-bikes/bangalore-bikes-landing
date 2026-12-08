@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, MessageSquare } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { Avatar } from "@/components/user/avatar";
 import type { CommunityPost } from "@/lib/communityFeed";
 import { communityHighlights } from "@/data/community-posts";
 import { Button } from "@/components/ui/button";
@@ -37,8 +38,12 @@ function Post({
         </div>
       )}
       <div className={featured ? "p-6 sm:p-8" : ""}>
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <MessageSquare className="size-4" aria-hidden="true" />
+        <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+          <Avatar
+            name={post.author ?? "BangaloreBikes"}
+            handle={post.author ?? "bangalorebikes"}
+            size="xs"
+          />
           <span>{post.author ? "u/" + post.author : "r/BangaloreBikes"}</span>
           {post.publishedAt && (
             <time dateTime={post.publishedAt}>
@@ -84,6 +89,7 @@ export function CommunityPosts() {
   const [posts, setPosts] = useState(communityHighlights);
   const [mode, setMode] = useState<"live" | "highlights">("highlights");
   const [loading, setLoading] = useState(true);
+  const live = mode === "live" && !loading;
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -110,7 +116,7 @@ export function CommunityPosts() {
     return () => controller.abort();
   }, [sort]);
   return (
-    <section aria-labelledby="community-posts-title" className="py-10">
+    <section aria-labelledby="community-posts-title" className="border-t border-border pt-10">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <h2
@@ -128,20 +134,35 @@ export function CommunityPosts() {
           aria-label="Community post order"
           className="flex gap-2"
         >
-          <Button
-            variant={sort === "hot" ? "secondary" : "outline"}
-            aria-pressed={sort === "hot"}
-            onClick={() => setSort("hot")}
-          >
-            Trending
-          </Button>
-          <Button
-            variant={sort === "new" ? "secondary" : "outline"}
-            aria-pressed={sort === "new"}
-            onClick={() => setSort("new")}
-          >
-            Newest
-          </Button>
+          {live ? (
+            <>
+              <Button
+                variant={sort === "hot" ? "secondary" : "outline"}
+                aria-pressed={sort === "hot"}
+                onClick={() => setSort("hot")}
+              >
+                Trending
+              </Button>
+              <Button
+                variant={sort === "new" ? "secondary" : "outline"}
+                aria-pressed={sort === "new"}
+                onClick={() => setSort("new")}
+              >
+                Newest
+              </Button>
+            </>
+          ) : loading ? null : (
+            <Button asChild variant="outline" className="min-h-11">
+              <a
+                href="https://www.reddit.com/r/bangalorebikes/new/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Browse newest on Reddit
+                <ArrowUpRight className="size-4" aria-hidden="true" />
+              </a>
+            </Button>
+          )}
         </div>
       </div>
       <p
@@ -150,12 +171,12 @@ export function CommunityPosts() {
         className="my-6 text-sm text-muted-foreground"
       >
         {loading
-          ? "Checking Reddit. Selected highlights are shown while we wait."
-          : mode === "live"
+          ? "Checking Reddit for the latest discussions…"
+          : live
             ? sort === "hot"
-              ? "Trending posts from Reddit."
+              ? "Trending and recent posts from Reddit."
               : "Newest posts from Reddit."
-            : "Reddit’s live feed is unavailable. Showing selected community highlights instead."}
+            : "The automated Reddit feed is not available right now. These are selected community notices, not a live feed."}
       </p>
       <div className="grid items-start gap-8 lg:grid-cols-[1.15fr_1fr]">
         {posts[0] && <Post key={posts[0].id} post={posts[0]} featured />}

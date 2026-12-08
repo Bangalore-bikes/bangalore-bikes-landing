@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { ogImageUrl } from "./seo/og.ts";
+
 /**
  * Canonical origin for URLs the site emits itself (sitemap, robots, JSON-LD,
  * Open Graph, RSS). It follows NEXT_PUBLIC_SITE_URL so a deployment never
@@ -80,10 +82,11 @@ export const publicPages = {
   },
 } as const;
 
-// Netlify preview and branch builds must not compete with production in search.
+// Netlify and Vercel preview/branch builds must not compete with production in search.
 export const isPreviewDeployment =
   process.env.CONTEXT === "deploy-preview" ||
-  process.env.CONTEXT === "branch-deploy";
+  process.env.CONTEXT === "branch-deploy" ||
+  process.env.VERCEL_ENV === "preview";
 
 export function createPageMetadata(
   path: keyof typeof publicPages,
@@ -91,6 +94,11 @@ export function createPageMetadata(
 ): Metadata {
   const page = publicPages[path];
   const title = path === "/" ? page.title : page.title + " | " + siteName;
+  const socialImage = ogImageUrl({
+    title: page.title,
+    subtitle: page.description,
+    kind: path === "/" ? "Bengaluru · Karnataka" : siteName,
+  });
   return {
     title: { absolute: title },
     description: page.description,
@@ -102,13 +110,16 @@ export function createPageMetadata(
     openGraph: {
       type: "website",
       siteName,
+      locale: "en_IN",
       title,
       description: page.description,
       url: siteOrigin + path,
       images: [
         {
-          url: siteOrigin + "/hero-banner.png",
-          alt: "Bangalore Bikes motorcycle community",
+          url: socialImage,
+          width: 1200,
+          height: 630,
+          alt: page.title,
         },
       ],
     },
@@ -116,7 +127,7 @@ export function createPageMetadata(
       card: "summary_large_image",
       title,
       description: page.description,
-      images: [siteOrigin + "/hero-banner.png"],
+      images: [socialImage],
     },
   };
 }

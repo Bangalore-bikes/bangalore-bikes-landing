@@ -5,9 +5,13 @@ import { notFound } from "next/navigation";
 import { PostBody } from "@/components/posts/post-body";
 import { PostCard } from "@/components/posts/post-card";
 import { PostComments } from "@/components/posts/post-comments";
+import { PostOwnerActions } from "@/components/posts/post-owner-actions";
+import { CoverImage } from "@/components/posts/cover-image";
+import { Avatar } from "@/components/user/avatar";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { formatDate, readingMinutes, tagLabel } from "@/lib/posts/format";
 import { getPostBySlug, listPublished } from "@/lib/posts/repository";
+import { faqPageFromHtmlJsonLd } from "@/lib/seo/jsonld";
 import {
   blogPostingJsonLd,
   breadcrumbJsonLd,
@@ -98,6 +102,10 @@ export default async function PostPage({ params }: Props) {
   const updated = formatDate(post.updatedAt);
   const showUpdated = post.updatedAt.slice(0, 10) !== (post.publishedAt ?? "").slice(0, 10);
 
+  const faqJsonLd = post.bodyHtml
+    ? faqPageFromHtmlJsonLd(post.bodyHtml, `${siteOrigin}/posts/${post.slug}`)
+    : null;
+
   return (
     <main className="py-10 sm:py-14">
       <script
@@ -110,6 +118,7 @@ export default async function PostPage({ params }: Props) {
               { name: "Rider posts", path: "/posts" },
               { name: post.title, path: `/posts/${post.slug}` },
             ]),
+            ...(faqJsonLd ? [faqJsonLd] : []),
           ]),
         }}
       />
@@ -142,7 +151,16 @@ export default async function PostPage({ params }: Props) {
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
             {author && (
-              <Link className="font-medium text-foreground hover:underline" href={`/writers/${author.handle}`}>
+              <Link
+                className="flex items-center gap-2 font-medium text-foreground hover:underline"
+                href={`/writers/${author.handle}`}
+              >
+                <Avatar
+                  name={author.displayName}
+                  handle={author.handle}
+                  src={author.avatarUrl}
+                  size="sm"
+                />
                 {author.displayName}
               </Link>
             )}
@@ -156,15 +174,16 @@ export default async function PostPage({ params }: Props) {
                 <time dateTime={post.updatedAt}>Updated {updated}</time>
               </>
             )}
+            <span className="ml-auto">
+              <PostOwnerActions postId={post.id} />
+            </span>
           </div>
         </header>
 
         {post.coverImageUrl && (
           <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <CoverImage
               src={post.coverImageUrl}
-              alt=""
               width={1280}
               height={720}
               className="h-full w-full object-cover"
@@ -184,28 +203,37 @@ export default async function PostPage({ params }: Props) {
         <PostComments postId={post.id} slug={post.slug} />
 
         {author && (
-          <aside className="mt-12 flex flex-wrap items-start gap-4 rounded-xl border bg-card p-6">
-            {author.avatarUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+          <aside className="mt-12 flex flex-wrap items-start justify-between gap-5 rounded-xl border bg-card p-6">
+            <div className="flex flex-wrap items-start gap-4">
+              <Avatar
+                name={author.displayName}
+                handle={author.handle}
                 src={author.avatarUrl}
-                alt=""
-                width={56}
-                height={56}
-                className="h-14 w-14 rounded-full object-cover"
+                size="xl"
+                ring
+                animate="always"
               />
-            )}
-            <div className="space-y-1">
-              <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">Written by</p>
-              <Link className="text-lg font-medium hover:underline" href={`/writers/${author.handle}`}>
-                {author.displayName}
-              </Link>
-              <p className="text-sm text-muted-foreground">
-                {author.trustLevel >= 1
-                  ? "A trusted contributor to Bangalore Bikes."
-                  : "A rider in the Bangalore Bikes community."}
-              </p>
+              <div className="space-y-1">
+                <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">Written by</p>
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <Link className="text-lg font-medium hover:underline" href={`/writers/${author.handle}`}>
+                    {author.displayName}
+                  </Link>
+                  <span className="text-xs text-muted-foreground">@{author.handle}</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {author.trustLevel >= 1
+                    ? "A trusted contributor to Bangalore Bikes."
+                    : "A rider in the Bangalore Bikes community."}
+                </p>
+              </div>
             </div>
+            <Link
+              href={`/writers/${author.handle}`}
+              className="text-sm font-medium underline underline-offset-4"
+            >
+              Rider profile
+            </Link>
           </aside>
         )}
 

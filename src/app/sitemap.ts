@@ -15,6 +15,8 @@ import {
   siteOrigin,
 } from "@/lib/siteMetadata";
 
+export const revalidate = 300;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isPreviewDeployment) return [];
   const [articles, rides] = await Promise.all([getArticles(), getRides()]);

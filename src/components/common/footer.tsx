@@ -13,8 +13,14 @@ export const Footer = () => (
       >
         r/BangaloreBikes
       </a>
-      <Link href="/contact" className="underline underline-offset-4">
-        Contact moderators
+      <Link href="/posts" className="underline underline-offset-4">
+        Rider posts
+      </Link>
+      <Link href="/rides" className="underline underline-offset-4">
+        Rides
+      </Link>
+      <Link href="/destinations" className="underline underline-offset-4">
+        Destinations
       </Link>
       <Link href="/wiki" className="underline underline-offset-4">
         Community handbook
@@ -22,9 +28,15 @@ export const Footer = () => (
       <Link href="/join" className="underline underline-offset-4">
         Join the community
       </Link>
-      <Link href="/destinations" className="underline underline-offset-4">
-        Destinations
+      <Link href="/contact" className="underline underline-offset-4">
+        Contact moderators
       </Link>
+      <a href="/rss.xml" className="underline underline-offset-4">
+        RSS
+      </a>
+      <a href="/llms.txt" className="underline underline-offset-4">
+        llms.txt
+      </a>
     </nav>
     <p className="text-center text-xs text-muted-foreground">
       A community home for motorcycle riders in Bengaluru. All brands welcome.

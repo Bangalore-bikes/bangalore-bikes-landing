@@ -1,0 +1,103 @@
+import { test, expect } from "@playwright/test";
+
+for (const path of [
+  "/",
+  "/join",
+  "/wiki",
+  "/wiki/whatsapp",
+  "/destinations",
+  "/rides",
+  "/posts",
+  "/blogs",
+  "/maintenance",
+  "/maintenance/garages",
+  "/maintenance/sos",
+  "/contact",
+  "/login",
+  "/signup",
+  "/reset",
+]) {
+  test(path + " renders without horizontal overflow", async ({ page }) => {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+  });
+}
+
+test("WhatsApp invite, downloadable QR and editor entry point work", async ({
+  page,
+}) => {
+  await page.goto("/join");
+  await expect(
+    page.getByRole("link", { name: "Join the WhatsApp group" }),
+  ).toHaveAttribute("href", /^https:\/\/chat\.whatsapp\.com\//);
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download PNG" }).click();
+  expect((await download).suggestedFilename()).toBe("whatsapp-invite.png");
+  await page
+    .getByRole("link", { name: "Import an announcement into a draft" })
+    .click();
+  await expect(page).toHaveURL(/\/login\?next=%?\/?(?:2F)?write/i);
+});
+
+test("destination search, sharing and CSV export work", async ({ page }) => {
+  await page.goto("/destinations");
+  const search = page.getByRole("searchbox");
+  await expect(async () => {
+    await search.fill("");
+    await search.fill("Nandi");
+    await expect(page.getByText("1 of 109 destinations")).toBeVisible({
+      timeout: 500,
+    });
+  }).toPass({ timeout: 8_000 });
+  await expect(page).toHaveURL(/q=Nandi/);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download 1 record as CSV/i }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+});
+
+test("crawler routes and missing content return expected status", async ({
+  request,
+}) => {
+  for (const path of [
+    "/sitemap.xml",
+    "/robots.txt",
+    "/rss.xml",
+    "/llms.txt",
+    "/llms-full.txt",
+    "/manifest.webmanifest",
+    "/md/wiki/whatsapp",
+  ]) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+  for (const path of [
+    "/rides/unknown-ride",
+    "/rides/unknown-ride/calendar",
+    "/posts/unknown-post",
+    "/does-not-exist",
+  ]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+});
+
+test("confirmed ride details and calendar export match the ride fixture", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/rides/test-breakfast-ride");
+  await expect(
+    page.getByRole("heading", { name: "Test breakfast ride", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText("Test meeting point")).toBeVisible();
+  const calendar = await request.get("/rides/test-breakfast-ride/calendar");
+  expect(calendar.status()).toBe(200);
+  expect(calendar.headers()["content-type"]).toContain("text/calendar");
+  expect(await calendar.text()).toContain("SUMMARY:Test breakfast ride");
+});

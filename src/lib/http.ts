@@ -1,4 +1,5 @@
 import { AuthError } from "./auth/service.ts";
+import { CoverImageError } from "./posts/cover-image.ts";
 import { PostError } from "./posts/repository.ts";
 import { SecurityError } from "./auth/mfa.ts";
 
@@ -37,6 +38,11 @@ export function errorResponse(error: unknown): Response {
       error.message,
       { code: error.code },
     );
+  }
+  if (error instanceof CoverImageError) {
+    return jsonError(400, error.message, {
+      issues: [`coverImageUrl: ${error.message}`],
+    });
   }
   if (error instanceof PostError) {
     switch (error.code) {

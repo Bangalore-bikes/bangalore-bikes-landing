@@ -1,11 +1,20 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export type DraftRow = {
   id: string;
@@ -36,6 +45,8 @@ export function DraftsList({ drafts }: { drafts: DraftRow[] }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState<DraftRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function submit(id: string, expectedVersion: number) {
     setBusyId(id);
@@ -56,6 +67,25 @@ export function DraftsList({ drafts }: { drafts: DraftRow[] }) {
       setError("The network dropped the request. Try again.");
     } finally {
       setBusyId("");
+    }
+  }
+
+  async function remove(id: string) {
+    setDeleting(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/posts/${id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { message?: string };
+        setError(data.message ?? "The post could not be deleted");
+        return;
+      }
+      setConfirming(null);
+      router.refresh();
+    } catch {
+      setError("The network dropped the request. Try again.");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -123,11 +153,44 @@ export function DraftsList({ drafts }: { drafts: DraftRow[] }) {
                     {busyId === draft.id ? "Submitting…" : "Submit"}
                   </Button>
                 )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-11 text-destructive hover:text-destructive"
+                  aria-label={`Delete ${draft.title}`}
+                  onClick={() => setConfirming(draft)}
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </Button>
               </div>
             </div>
           </li>
         ))}
       </ul>
+
+      <Dialog open={Boolean(confirming)} onOpenChange={(open) => !open && setConfirming(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete “{confirming?.title}”?</DialogTitle>
+            <DialogDescription>
+              This removes the post and its comments for good. There is no undo from the
+              website.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirming(null)} disabled={deleting}>
+              Keep it
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deleting}
+              onClick={() => confirming && void remove(confirming.id)}
+            >
+              {deleting ? "Deleting…" : "Delete post"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

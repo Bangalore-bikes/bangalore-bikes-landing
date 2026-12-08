@@ -7,7 +7,7 @@ import { getRides } from "@/lib/content-source";
 export async function UpcomingRides() {
   const rides = await getRides();
   return (
-    <section className="py-10" aria-labelledby="UpcomingRides-title">
+    <section className="border-t border-border pt-10" aria-labelledby="UpcomingRides-title">
       <h2 id="UpcomingRides-title" className="text-2xl font-bold sm:text-3xl">
         Upcoming rides
       </h2>

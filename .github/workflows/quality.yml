@@ -73,3 +73,7 @@ jobs:
             exit 1
           fi
           npm run test:browser -- --storybook
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test public and signed-in journeys
+        run: npm run test:e2e

@@ -1,5 +1,7 @@
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+import "blobatar/motion.css";
 import type { Metadata } from "next";
 import { Newsreader, Space_Grotesk } from "next/font/google";
 import { Navbar } from "@/components/common/navbar";
@@ -24,11 +26,31 @@ const newsreader = Newsreader({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
+  applicationName: siteName,
   title: { default: siteName, template: "%s | " + siteName },
   description:
     "A community home for r/BangaloreBikes and motorcycle riders of every brand in Bengaluru.",
-  keywords:
-    "bangalore, motorcycle maintenance, bike rides, motorcycle community",
+  keywords: [
+    "bangalore bikes",
+    "bengaluru motorcycle community",
+    "bangalore bike rides",
+    "weekend rides from bangalore",
+    "karnataka motorcycle touring",
+    "motorcycle maintenance bangalore",
+  ],
+  authors: [{ name: siteName, url: siteOrigin }],
+  creator: siteName,
+  publisher: siteName,
+  alternates: {
+    types: {
+      "application/rss+xml": `${siteOrigin}/rss.xml`,
+    },
+  },
+  openGraph: {
+    siteName,
+    locale: "en_IN",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -65,13 +87,14 @@ export default function RootLayout({
               <div
                 id="main-content"
                 tabIndex={-1}
-                className="flex grow flex-col px-2 sm:px-8 mt-16 w-full lg:w-3/4 self-center scroll-mt-20"
+                className="mx-auto mt-16 flex w-full max-w-7xl grow flex-col px-4 sm:px-8 scroll-mt-20"
               >
                 {children}
               </div>
               <Footer />
             </div>
           </ThemeProvider>
+          <Analytics />
         </body>
       </html>
     </ViewTransitions>

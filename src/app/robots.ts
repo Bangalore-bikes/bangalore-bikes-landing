@@ -7,6 +7,7 @@ import { isPreviewDeployment, siteOrigin } from "@/lib/siteMetadata";
  * surfaces are closed to everything.
  */
 const PRIVATE = [
+  "/account",
   "/admin",
   "/api/",
   "/moderation",
@@ -21,10 +22,16 @@ const PRIVATE = [
 const AI_AGENTS = [
   "GPTBot",
   "OAI-SearchBot",
+  "ChatGPT-User",
   "ClaudeBot",
+  "Claude-Web",
+  "Claude-SearchBot",
+  "anthropic-ai",
   "PerplexityBot",
   "Google-Extended",
+  "Googlebot",
   "Bingbot",
+  "DuckDuckBot",
   "CCBot",
   "Applebot-Extended",
 ];

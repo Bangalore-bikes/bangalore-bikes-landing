@@ -50,13 +50,26 @@ const pending = new Map();
 let feedFixtureMode = "live";
 const timeoutMs = 15000;
 
-async function waitFor(check, label) {
+let lastConsoleErrors = [];
+
+async function waitFor(check, label, debugExpr) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await check()) return;
     await new Promise((done) => setTimeout(done, 100));
   }
-  throw new Error("Timed out: " + label);
+  let extra = "";
+  if (debugExpr) {
+    try {
+      extra = " | debug=" + JSON.stringify(await evaluate(debugExpr));
+    } catch (error) {
+      extra = " | debugError=" + (error instanceof Error ? error.message : String(error));
+    }
+  }
+  if (lastConsoleErrors.length > 0) {
+    extra += " | consoleErrors=" + JSON.stringify(lastConsoleErrors.slice(-5));
+  }
+  throw new Error("Timed out: " + label + extra);
 }
 
 function command(method, params = {}) {
@@ -137,6 +150,19 @@ try {
   await once(socket, "open");
   socket.addEventListener("message", ({ data }) => {
     const message = JSON.parse(data);
+    if (message.method === "Runtime.exceptionThrown") {
+      const desc =
+        message.params?.exceptionDetails?.exception?.description ||
+        message.params?.exceptionDetails?.text ||
+        "unknown exception";
+      lastConsoleErrors.push("exception: " + desc);
+      return;
+    }
+    if (message.method === "Runtime.consoleAPICalled" && message.params?.type === "error") {
+      const args = (message.params.args ?? []).map((a) => a.value ?? a.description ?? "").join(" ");
+      lastConsoleErrors.push("console.error: " + args);
+      return;
+    }
     if (message.method === "Fetch.requestPaused") {
       const sort = new URL(message.params.request.url).searchParams.get("sort");
       const fixture = {
@@ -177,6 +203,7 @@ try {
     else request.done(message.result);
   });
   await command("Page.enable");
+  await command("Runtime.enable");
   await command("Network.enable");
   await command("Network.setBlockedURLs", { urls: ["*://preview.redd.it/*"] });
   await command("Fetch.enable", {
@@ -249,7 +276,7 @@ try {
   await waitFor(
     () =>
       evaluate(
-        `document.querySelector('section[aria-labelledby="community-posts-title"] [role=status]').textContent.includes('selected community highlights')`,
+        `document.querySelector('section[aria-labelledby="community-posts-title"] [role=status]').textContent.includes('selected community notices')`,
       ),
     "honest feed failure fallback",
   );
@@ -296,15 +323,22 @@ try {
       ),
     "resource directory",
   );
-  await evaluate(
-    `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]'), 'workshop'); document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]').dispatchEvent(new Event('input', {bubbles:true}))`,
-  );
+  // Use real CDP Input.insertText on a focused search box, retrying if the
+  // first input landed before React hydration.
   await waitFor(
-    () =>
-      evaluate(
-        `document.querySelector('section[aria-labelledby="reddit-resources-title"] [role="status"]').textContent.trim() === '1 resource found'`,
-      ),
+    async () => {
+      const focused = await evaluate(
+        `(() => { const el = document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]'); if (!el) return false; el.focus(); el.select?.(); return document.activeElement === el; })()`,
+      );
+      if (focused) {
+        await command("Input.insertText", { text: "workshop" });
+      }
+      return evaluate(
+        `document.querySelector('section[aria-labelledby="reddit-resources-title"] [role="status"]')?.textContent.trim() === '1 resource found'`,
+      );
+    },
     "search filters content",
+    `({ path: location.pathname, val: document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]')?.value, status: document.querySelector('section[aria-labelledby="reddit-resources-title"] [role="status"]')?.textContent })`,
   );
   await evaluate(
     `Array.from(document.querySelectorAll('fieldset button')).find(b => b.textContent.trim() === 'Community').click()`,
@@ -349,15 +383,20 @@ try {
   );
 
   await screenshot("wiki-mobile");
-  await evaluate(
-    `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(document.querySelector('section[aria-labelledby="handbook-topics-title"] input'), 'phone'); document.querySelector('section[aria-labelledby="handbook-topics-title"] input').dispatchEvent(new Event('input', {bubbles:true}))`,
-  );
   await waitFor(
-    () =>
-      evaluate(
-        `document.querySelector('section[aria-labelledby="handbook-topics-title"] [role=status]').textContent.trim() === '1 guide found'`,
-      ),
+    async () => {
+      const focused = await evaluate(
+        `(() => { const el = document.querySelector('section[aria-labelledby="handbook-topics-title"] input'); if (!el) return false; el.focus(); el.select?.(); return document.activeElement === el; })()`,
+      );
+      if (focused) {
+        await command("Input.insertText", { text: "phone" });
+      }
+      return evaluate(
+        `document.querySelector('section[aria-labelledby="handbook-topics-title"] [role=status]')?.textContent.trim() === '1 guide found'`,
+      );
+    },
     "handbook full-text search",
+    `({ path: location.pathname, val: document.querySelector('section[aria-labelledby="handbook-topics-title"] input')?.value, status: document.querySelector('section[aria-labelledby="handbook-topics-title"] [role=status]')?.textContent })`,
   );
   await navigate("/wiki/ride-rules");
   await waitFor(
@@ -397,14 +436,21 @@ try {
     "Historical age notice",
   );
   // Re-send the input on every poll: the first event can land before hydration.
-  await waitFor(async () => {
-    await evaluate(
-      `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(document.querySelector('input[type=search]'), 'Nandi'); document.querySelector('input[type=search]').dispatchEvent(new Event('input', {bubbles:true}))`,
-    );
-    return evaluate(
-      `document.querySelector('[role=status]').textContent.trim() === '1 of 109 destinations'`,
-    );
-  }, "destination name search");
+  await waitFor(
+    async () => {
+      const focused = await evaluate(
+        `(() => { const el = document.querySelector('input[type=search]'); if (!el) return false; el.focus(); el.select?.(); return document.activeElement === el; })()`,
+      );
+      if (focused) {
+        await command("Input.insertText", { text: "Nandi" });
+      }
+      return evaluate(
+        `document.querySelector('[role=status]')?.textContent.trim() === '1 of 109 destinations'`,
+      );
+    },
+    "destination name search",
+    `({ path: location.pathname, val: document.querySelector('input[type=search]')?.value, status: document.querySelector('[role=status]')?.textContent })`,
+  );
   await evaluate(`document.querySelector('details summary').click()`);
   assert.equal(
     await evaluate(`document.querySelectorAll('details[open] dl dd').length`),

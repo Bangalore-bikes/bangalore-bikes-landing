@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { Avatar } from "@/components/user/avatar";
+
 type Comment = {
   id: string;
   body: string;
   createdAt: string;
-  author: { id: string; handle: string; displayName: string };
+  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
 };
 type Viewer = { id: string; role: string } | null;
 
@@ -91,6 +93,12 @@ export function PostComments({ postId, slug }: { postId: string; slug: string })
           {comments.map((comment) => (
             <li key={comment.id} className="rounded-xl border border-border bg-card p-4">
               <div className="flex flex-wrap items-center gap-x-3 text-sm">
+                <Avatar
+                  name={comment.author.displayName}
+                  handle={comment.author.handle}
+                  src={comment.author.avatarUrl}
+                  size="sm"
+                />
                 <Link
                   href={`/writers/${comment.author.handle}`}
                   className="font-medium hover:underline"

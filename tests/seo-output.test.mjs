@@ -121,6 +121,9 @@ test("robots advertises the production sitemap", () => {
   );
   assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
   assert.ok(robots.includes("Allow: /"));
+  assert.ok(robots.includes("Disallow: /account"));
+  assert.ok(robots.includes("User-Agent: PerplexityBot"));
+  assert.ok(robots.includes("User-Agent: OAI-SearchBot"));
 });
 
 test("not-found page offers recovery and is excluded from search", () => {
