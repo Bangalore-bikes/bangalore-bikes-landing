@@ -14,6 +14,15 @@ type CoverImageProps = {
   priority?: boolean;
 };
 
+function safeHttpsUrl(raw: string): string | null {
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * A cover image that never leaves a broken-image icon on the page. Covers are
  * author-hosted URLs, so a dead link is always possible; the fallback matches
@@ -29,8 +38,9 @@ export function CoverImage({
   priority = false,
 }: CoverImageProps) {
   const [failed, setFailed] = useState(false);
+  const safeSrc = safeHttpsUrl(src);
 
-  if (failed) {
+  if (failed || !safeSrc) {
     return (
       <div
         aria-hidden="true"
@@ -45,7 +55,7 @@ export function CoverImage({
   return (
     // eslint-disable-next-line @next/next/no-img-element -- covers are arbitrary author URLs
     <img
-      src={src}
+      src={safeSrc}
       alt={alt}
       width={width}
       height={height}

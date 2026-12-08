@@ -56,6 +56,17 @@ function messageOf(data: ApiBody, fallback: string): string {
   return data.message ?? fallback;
 }
 
+function safeHttpsImageUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function PostEditor({ post }: { post?: EditablePost }) {
   const router = useRouter();
   const [postId, setPostId] = useState(post?.id ?? "");
@@ -251,6 +262,7 @@ export function PostEditor({ post }: { post?: EditablePost }) {
 
   const words = bodyMd.trim() ? bodyMd.trim().split(/\s+/).length : 0;
   const overLimit = bodyMd.length > BODY_LIMIT;
+  const coverPreviewUrl = safeHttpsImageUrl(coverImageUrl);
 
   return (
     <div className="space-y-6">
@@ -472,7 +484,7 @@ export function PostEditor({ post }: { post?: EditablePost }) {
             </div>
             <div className="aspect-[16/9] w-full overflow-hidden rounded-lg border bg-muted">
               {coverImageUrl.trim() ? (
-                coverPreviewError === coverImageUrl.trim() ? (
+                !coverPreviewUrl || coverPreviewError === coverPreviewUrl ? (
                   <p className="flex h-full items-center justify-center px-4 text-center text-xs text-muted-foreground">
                     Preview unavailable. Save the draft and we will try to resolve
                     this link to a direct image.
@@ -480,13 +492,13 @@ export function PostEditor({ post }: { post?: EditablePost }) {
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    key={coverImageUrl.trim()}
-                    src={coverImageUrl.trim()}
+                    key={coverPreviewUrl}
+                    src={coverPreviewUrl}
                     alt=""
                     width={640}
                     height={360}
                     className="size-full object-cover"
-                    onError={() => setCoverPreviewError(coverImageUrl.trim())}
+                    onError={() => setCoverPreviewError(coverPreviewUrl)}
                   />
                 )
               ) : (

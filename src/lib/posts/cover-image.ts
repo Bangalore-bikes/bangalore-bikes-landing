@@ -131,18 +131,26 @@ export function normalizeShareUrl(url: URL): URL {
   return url;
 }
 
-function decodeEntities(value: string): string {  return value
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#0*39;|&apos;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
-      String.fromCodePoint(Number.parseInt(hex, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, digits: string) =>
-      String.fromCodePoint(Number.parseInt(digits, 10)),
-    );
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  quot: '"',
+  apos: "'",
+  lt: "<",
+  gt: ">",
+};
+
+function decodeEntities(value: string): string {
+  return value.replace(
+    /&(amp|quot|apos|lt|gt|#0*39|#x([0-9a-f]+)|#(\d+));/gi,
+    (match, token: string, hex?: string, digits?: string) => {
+      const lower = token.toLowerCase();
+      if (lower in NAMED_ENTITIES) return NAMED_ENTITIES[lower];
+      if (/^#0*39$/.test(lower)) return "'";
+      if (hex) return String.fromCodePoint(Number.parseInt(hex, 16));
+      if (digits) return String.fromCodePoint(Number.parseInt(digits, 10));
+      return match;
+    },
+  );
 }
 
 function metaAttributes(tag: string): Record<string, string> {

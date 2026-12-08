@@ -31,6 +31,17 @@ type AvatarProps = {
   className?: string;
 };
 
+function safeAvatarSrc(src: string | null | undefined): string | null {
+  const trimmed = src?.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * One identity everywhere: a photo when the rider has one, otherwise a
  * deterministic blobatar generated from their handle. The same rider always
@@ -47,7 +58,8 @@ export function Avatar({
 }: AvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const meta = SIZES[size];
-  const showImage = Boolean(src) && failedSrc !== src;
+  const safeSrc = safeAvatarSrc(src);
+  const showImage = Boolean(safeSrc) && failedSrc !== safeSrc;
   const seed = (handle?.trim() || name.trim() || "rider").toLowerCase();
 
   return (
@@ -68,19 +80,19 @@ export function Avatar({
           ring && "ring-2 ring-background",
         )}
       >
-        {showImage ? (
+        {safeSrc && showImage ? (
           // Avatars are arbitrary author URLs, so they cannot go through the
           // image optimiser's allowlist.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={src ?? ""}
+            src={safeSrc}
             alt=""
             width={meta.px}
             height={meta.px}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
-            onError={() => setFailedSrc(src ?? null)}
+            onError={() => setFailedSrc(safeSrc)}
             className="size-full object-cover"
           />
         ) : (
