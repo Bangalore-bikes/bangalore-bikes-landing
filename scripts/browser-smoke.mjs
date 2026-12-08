@@ -296,16 +296,15 @@ try {
       ),
     "resource directory",
   );
-  await evaluate(
-    `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]'), 'workshop'); document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]').dispatchEvent(new Event('input', {bubbles:true}))`,
-  );
-  await waitFor(
-    () =>
-      evaluate(
-        `document.querySelector('section[aria-labelledby="reddit-resources-title"] [role="status"]').textContent.trim() === '1 resource found'`,
-      ),
-    "search filters content",
-  );
+  // Re-send the input on every poll: the first event can land before hydration.
+  await waitFor(async () => {
+    await evaluate(
+      `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]'), 'workshop'); document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]').dispatchEvent(new Event('input', {bubbles:true}))`,
+    );
+    return evaluate(
+      `document.querySelector('section[aria-labelledby="reddit-resources-title"] [role="status"]').textContent.trim() === '1 resource found'`,
+    );
+  }, "search filters content");
   await evaluate(
     `Array.from(document.querySelectorAll('fieldset button')).find(b => b.textContent.trim() === 'Community').click()`,
   );
@@ -349,16 +348,14 @@ try {
   );
 
   await screenshot("wiki-mobile");
-  await evaluate(
-    `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(document.querySelector('section[aria-labelledby="handbook-topics-title"] input'), 'phone'); document.querySelector('section[aria-labelledby="handbook-topics-title"] input').dispatchEvent(new Event('input', {bubbles:true}))`,
-  );
-  await waitFor(
-    () =>
-      evaluate(
-        `document.querySelector('section[aria-labelledby="handbook-topics-title"] [role=status]').textContent.trim() === '1 guide found'`,
-      ),
-    "handbook full-text search",
-  );
+  await waitFor(async () => {
+    await evaluate(
+      `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(document.querySelector('section[aria-labelledby="handbook-topics-title"] input'), 'phone'); document.querySelector('section[aria-labelledby="handbook-topics-title"] input').dispatchEvent(new Event('input', {bubbles:true}))`,
+    );
+    return evaluate(
+      `document.querySelector('section[aria-labelledby="handbook-topics-title"] [role=status]').textContent.trim() === '1 guide found'`,
+    );
+  }, "handbook full-text search");
   await navigate("/wiki/ride-rules");
   await waitFor(
     () => evaluate(`!!document.querySelector('#before-you-leave')`),
