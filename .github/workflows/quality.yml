@@ -47,10 +47,6 @@ jobs:
         run: npm run build
       - name: Check generated search metadata
         run: npm run test:seo
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Test public and signed-in journeys
-        run: npm run test:e2e
       - name: Build component gallery
         run: npm run build-storybook -- --quiet
       - name: Check browser interactions and component states
@@ -77,3 +73,7 @@ jobs:
             exit 1
           fi
           npm run test:browser -- --storybook
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test public and signed-in journeys
+        run: npm run test:e2e
