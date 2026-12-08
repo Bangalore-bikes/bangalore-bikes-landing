@@ -296,13 +296,14 @@ try {
       ),
     "resource directory",
   );
-  // Re-send the input on every poll: the first event can land before hydration.
+  // Re-send an empty reset + value on every poll: if an earlier event landed
+  // before hydration, React's _valueTracker would otherwise ignore repeat writes.
   await waitFor(async () => {
     await evaluate(
-      `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]'), 'workshop'); document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]').dispatchEvent(new Event('input', {bubbles:true}))`,
+      `(() => { const el = document.querySelector('section[aria-labelledby="reddit-resources-title"] input[type="search"]'); if (!el) return; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, ''); el.dispatchEvent(new Event('input', {bubbles:true})); set.call(el, 'workshop'); el.dispatchEvent(new Event('input', {bubbles:true})); })()`,
     );
     return evaluate(
-      `document.querySelector('section[aria-labelledby="reddit-resources-title"] [role="status"]').textContent.trim() === '1 resource found'`,
+      `document.querySelector('section[aria-labelledby="reddit-resources-title"] [role="status"]')?.textContent.trim() === '1 resource found'`,
     );
   }, "search filters content");
   await evaluate(
@@ -350,10 +351,10 @@ try {
   await screenshot("wiki-mobile");
   await waitFor(async () => {
     await evaluate(
-      `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(document.querySelector('section[aria-labelledby="handbook-topics-title"] input'), 'phone'); document.querySelector('section[aria-labelledby="handbook-topics-title"] input').dispatchEvent(new Event('input', {bubbles:true}))`,
+      `(() => { const el = document.querySelector('section[aria-labelledby="handbook-topics-title"] input'); if (!el) return; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, ''); el.dispatchEvent(new Event('input', {bubbles:true})); set.call(el, 'phone'); el.dispatchEvent(new Event('input', {bubbles:true})); })()`,
     );
     return evaluate(
-      `document.querySelector('section[aria-labelledby="handbook-topics-title"] [role=status]').textContent.trim() === '1 guide found'`,
+      `document.querySelector('section[aria-labelledby="handbook-topics-title"] [role=status]')?.textContent.trim() === '1 guide found'`,
     );
   }, "handbook full-text search");
   await navigate("/wiki/ride-rules");
@@ -396,10 +397,10 @@ try {
   // Re-send the input on every poll: the first event can land before hydration.
   await waitFor(async () => {
     await evaluate(
-      `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(document.querySelector('input[type=search]'), 'Nandi'); document.querySelector('input[type=search]').dispatchEvent(new Event('input', {bubbles:true}))`,
+      `(() => { const el = document.querySelector('input[type=search]'); if (!el) return; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, ''); el.dispatchEvent(new Event('input', {bubbles:true})); set.call(el, 'Nandi'); el.dispatchEvent(new Event('input', {bubbles:true})); })()`,
     );
     return evaluate(
-      `document.querySelector('[role=status]').textContent.trim() === '1 of 109 destinations'`,
+      `document.querySelector('[role=status]')?.textContent.trim() === '1 of 109 destinations'`,
     );
   }, "destination name search");
   await evaluate(`document.querySelector('details summary').click()`);
