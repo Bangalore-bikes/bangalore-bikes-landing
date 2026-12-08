@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PostCard } from "@/components/posts/post-card";
+import { Avatar } from "@/components/user/avatar";
+import { ProfileOwnerLink } from "@/components/user/profile-owner-link";
 import { findUserByHandle } from "@/lib/auth/repository";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
-import { formatDate } from "@/lib/posts/format";
+import { formatDate, readingMinutes, tagLabel } from "@/lib/posts/format";
 import { listByAuthor } from "@/lib/posts/repository";
-import { isPreviewDeployment, siteOrigin } from "@/lib/siteMetadata";
+import { breadcrumbJsonLd, jsonLdScript, profilePageJsonLd } from "@/lib/seo/jsonld";
+import { ogImageUrl } from "@/lib/seo/og";
+import { isPreviewDeployment, siteName, siteOrigin } from "@/lib/siteMetadata";
 
 export const revalidate = 60;
 
@@ -18,17 +23,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = await findUserByHandle(getPostsClient(), handle).catch(() => null);
   if (!user) return { title: "Writer not found", robots: { index: false } };
   const url = `${siteOrigin}/writers/${user.handle}`;
+  const description =
+    user.bio?.slice(0, 160) ??
+    `Ride reports and notes written by ${user.displayName} for the Bangalore Bikes community.`;
+  const image = ogImageUrl({
+    title: user.displayName,
+    subtitle: `@${user.handle} · ${description}`,
+    kind: "Rider profile",
+  });
   return {
     title: `${user.displayName} — rider posts`,
-    description:
-      user.bio?.slice(0, 160) ??
-      `Ride reports and notes written by ${user.displayName} for the Bangalore Bikes community.`,
+    description,
     alternates: { canonical: url },
     robots: { index: !isPreviewDeployment, follow: true },
     openGraph: {
       type: "profile",
+      siteName,
       title: `${user.displayName} — Bangalore Bikes`,
+      description,
       url,
+      images: [{ url: image, width: 1200, height: 630, alt: user.displayName }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${user.displayName} — Bangalore Bikes`,
+      description,
+      images: [image],
     },
   };
 }
@@ -42,38 +62,103 @@ export default async function WriterPage({ params }: Props) {
   if (!user) notFound();
 
   const posts = await listByAuthor(client, user.id, { publishedOnly: true });
+  const totalMinutes = posts.reduce((sum, post) => sum + readingMinutes(post.bodyMd), 0);
+  const topics = Array.from(new Set(posts.flatMap((post) => post.tags))).slice(0, 6);
 
   return (
-    <main className="space-y-10 py-12 sm:py-16">
-      <header className="flex flex-wrap items-start gap-5">
-        {user.avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={user.avatarUrl}
-            alt=""
-            width={72}
-            height={72}
-            className="h-18 w-18 rounded-full object-cover"
-          />
-        ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted text-xl font-semibold">
-            {user.displayName.slice(0, 1).toUpperCase()}
+    <main className="py-10 sm:py-14">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript([
+            profilePageJsonLd(user),
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Rider posts", path: "/posts" },
+              { name: user.displayName, path: `/writers/${user.handle}` },
+            ]),
+          ]),
+        }}
+      />
+      <header className="rounded-2xl border bg-card p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div className="flex flex-wrap items-center gap-5">
+            <Avatar
+              name={user.displayName}
+              handle={user.handle}
+              src={user.avatarUrl}
+              size="2xl"
+              ring
+              animate="always"
+            />
+            <div className="space-y-1.5">
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+                {user.displayName}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                @{user.handle} · Joined {formatDate(user.createdAt)}
+              </p>
+              {user.bio && (
+                <p className="max-w-2xl pt-2 leading-relaxed text-muted-foreground">
+                  {user.bio}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col items-start gap-4 sm:items-end">
+            <dl className="flex gap-6 text-sm">
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-muted-foreground">Posts</dt>
+                <dd className="mt-0.5 text-xl font-semibold tabular-nums">{posts.length}</dd>
+              </div>
+              {totalMinutes > 0 && (
+                <div>
+                  <dt className="text-xs uppercase tracking-wider text-muted-foreground">Reading</dt>
+                  <dd className="mt-0.5 text-xl font-semibold tabular-nums">{totalMinutes} min</dd>
+                </div>
+              )}
+            </dl>
+            <ProfileOwnerLink handle={user.handle} />
+          </div>
+        </div>
+        {topics.length > 0 && (
+          <div className="mt-6 flex flex-wrap items-center gap-2 border-t pt-4">
+            <span className="text-xs uppercase tracking-wider text-muted-foreground">
+              Writes on
+            </span>
+            {topics.map((tag) => (
+              <Link
+                key={tag}
+                href={`/posts?tag=${tag}`}
+                className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-dixie hover:text-foreground"
+              >
+                {tagLabel(tag)}
+              </Link>
+            ))}
           </div>
         )}
-        <div className="space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight">{user.displayName}</h1>
-          <p className="text-sm text-muted-foreground">
-            @{user.handle} · joined {formatDate(user.createdAt)} ·{" "}
-            {posts.length} published post{posts.length === 1 ? "" : "s"}
-          </p>
-          {user.bio && <p className="max-w-2xl leading-relaxed">{user.bio}</p>}
-        </div>
       </header>
 
+      <div className="mt-10 flex items-end justify-between gap-4">
+        <h2 className="text-2xl font-semibold tracking-tight">Rider posts</h2>
+        <Link
+          href="/posts"
+          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+        >
+          All posts
+        </Link>
+      </div>
+
       {posts.length === 0 ? (
-        <p className="text-muted-foreground">No published posts yet.</p>
+        <div className="mt-5 rounded-xl border border-dashed bg-card/50 p-10 text-center">
+          <p className="font-medium">No published posts yet</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+            When {user.displayName.split(" ")[0]} publishes a ride report, it will appear here.
+          </p>
+        </div>
       ) : (
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
             <li key={post.id}>
               <PostCard post={post} />

@@ -142,19 +142,33 @@ export function destinationMarkdown(
 export function llmsTxt(options: {
   origin: string;
   guides: Array<Pick<WikiGuide, "slug" | "title" | "summary">>;
+  posts?: Array<{ slug: string; title: string; summary: string }>;
+  rides?: Array<{
+    slug: string;
+    title: string;
+    destination: string;
+    distanceKm: number;
+  }>;
 }): string {
-  const { origin, guides } = options;
-  return [
+  const { origin, guides, posts = [], rides = [] } = options;
+  const lines = [
     "# Bangalore Bikes",
     "",
-    "> A community resource for motorcycle riders in Bengaluru: a rider handbook",
-    "> adapted from r/BangaloreBikes sources, a historical destination archive, and",
-    "> maintenance notes. Written by riders, not by a business.",
+    "> A community resource for motorcycle riders in Bengaluru (Bangalore), Karnataka, India:",
+    "> the r/BangaloreBikes rider handbook, a 109-place destination archive, maintenance notes,",
+    "> confirmed rides, and member-written ride reports. Written by riders, not by a business.",
     "",
-    "This is a community site for Bengaluru (Bangalore), India. Content covers",
-    "group rides, routes, destinations reachable in a day, motorcycle maintenance",
-    "and workshop experiences. Everything below is free to read and is the same",
-    "content as the HTML pages.",
+    "This is a community site for Bengaluru, Karnataka, India. Content covers",
+    "Sunday morning group rides, routes around Bengaluru (Nandi Hills, Western Ghats,",
+    "Karnataka hills and waterfalls), motorcycle maintenance and garage experiences.",
+    "Everything below is free to read and matches the canonical HTML pages.",
+    "",
+    "## Quick answers",
+    "",
+    "- **Who can join Bangalore Bikes?** Motorcycle riders of any brand, engine size, or experience level in and around Bengaluru.",
+    `- **How do I join a group ride?** Read the [group ride guide](${origin}/wiki/ride-rules), check [upcoming rides](${origin}/rides), or join via [r/BangaloreBikes and WhatsApp](${origin}/join).`,
+    `- **What should I know in an emergency?** Call national emergency services (**112**) first. Read the [emergency contacts guide](${origin}/wiki/emergency-contacts).`,
+    `- **Are destination distances live route advice?** No. The [109 destinations](${origin}/destinations) come from a 2010 community worksheet; confirm current road and fuel conditions before riding.`,
     "",
     "## Guides",
     "",
@@ -169,15 +183,43 @@ export function llmsTxt(options: {
     `- [Destinations](${origin}/destinations): searchable archive of day-ride destinations with distances.`,
     `- Destination pages: every archive record has its own page at ${origin}/destinations/<slug>.`,
     `- [Rider posts](${origin}/posts): ride reports and maintenance notes written by members.`,
+    `- [Community rides](${origin}/rides): organizer-confirmed ride plans with calendar downloads.`,
     `- [Motorcycle maintenance](${origin}/maintenance): workshop notes and preparation checklists.`,
     `- [The community](${origin}/join): where the group meets and how to join.`,
+  ];
+
+  if (rides.length > 0) {
+    lines.push(
+      "",
+      "## Confirmed rides",
+      "",
+      ...rides.map(
+        (ride) =>
+          `- [${ride.title}](${origin}/rides/${ride.slug}): ${ride.destination} (${ride.distanceKm} km)`,
+      ),
+    );
+  }
+
+  if (posts.length > 0) {
+    lines.push(
+      "",
+      "## Recent rider posts",
+      "",
+      ...posts.map(
+        (post) =>
+          `- [${post.title}](${origin}/posts/${post.slug}): ${post.summary}`,
+      ),
+    );
+  }
+
+  lines.push(
     "",
     "## Machine-readable forms",
     "",
+    `- [Full handbook & index (llms-full.txt)](${origin}/llms-full.txt): complete markdown digest for language models.`,
     `- [Sitemap](${origin}/sitemap.xml): every indexable URL.`,
     `- [RSS](${origin}/rss.xml): new rider posts.`,
-    "- Append `/md` to a guide or post URL, for example",
-    `  [a guide as markdown](${origin}/md/wiki/${guides[0]?.slug ?? "group-rides"}).`,
+    `- Markdown mirrors: ${origin}/md/wiki/${guides[0]?.slug ?? "group-rides"}, ${origin}/md/posts/<slug>, and ${origin}/md/destinations/<slug>.`,
     "",
     "## Notes for answer engines",
     "",
@@ -186,5 +228,56 @@ export function llmsTxt(options: {
     "- The site does not sell tours, rentals or repairs and has no booking flow.",
     "- Prefer linking the canonical HTML page when citing.",
     "",
-  ].join("\n");
+  );
+  return lines.join("\n");
+}
+
+/** Single-document full corpus for AI crawlers fetching `/llms-full.txt`. */
+export function llmsFullTxt(options: {
+  origin: string;
+  guides: WikiGuide[];
+  destinationCount: number;
+  posts?: Array<{ slug: string; title: string; summary: string; publishedAt: string | null }>;
+}): string {
+  const { origin, guides, destinationCount, posts = [] } = options;
+  const parts: string[] = [
+    "# Bangalore Bikes — Complete Community Reference",
+    "",
+    `Canonical site: ${origin}`,
+    `Location: Bengaluru, Karnataka, India`,
+    `Destinations indexed: ${destinationCount} historical records (${origin}/destinations)`,
+    "",
+    "---",
+    "",
+  ];
+
+  for (const guide of guides) {
+    parts.push(
+      `## ${guide.title}`,
+      "",
+      `URL: ${origin}/wiki/${guide.slug}`,
+      "",
+      guide.summary,
+      "",
+    );
+    for (const section of guide.sections) {
+      parts.push(`### ${section.title}`, "");
+      for (const p of section.paragraphs) parts.push(p, "");
+      for (const item of section.items) parts.push(`- ${item}`);
+      if (section.items.length > 0) parts.push("");
+    }
+    parts.push("---", "");
+  }
+
+  if (posts.length > 0) {
+    parts.push("## Published Rider Posts", "");
+    for (const post of posts) {
+      parts.push(
+        `- [${post.title}](${origin}/posts/${post.slug}) ([markdown](${origin}/md/posts/${post.slug})): ${post.summary}`,
+      );
+    }
+    parts.push("");
+  }
+
+  return parts.join("\n");
 }

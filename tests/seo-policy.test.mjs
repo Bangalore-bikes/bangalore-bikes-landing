@@ -24,3 +24,22 @@ for (const context of ["production", "deploy-preview", "branch-deploy"]) {
     assert.equal(policy.robots.follow, true);
   });
 }
+
+test("vercel preview has noindex policy", () => {
+  const moduleUrl = new URL("../src/lib/siteMetadata.ts", import.meta.url).href;
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--experimental-strip-types",
+      "--input-type=module",
+      "-e",
+      `const {createPageMetadata, isPreviewDeployment} = await import(${JSON.stringify(moduleUrl)});
+       console.log(JSON.stringify({preview: isPreviewDeployment, robots: createPageMetadata("/wiki").robots}));`,
+    ],
+    { env: { ...process.env, CONTEXT: "", VERCEL_ENV: "preview" }, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const policy = JSON.parse(result.stdout);
+  assert.equal(policy.preview, true);
+  assert.equal(policy.robots.index, false);
+});

@@ -249,7 +249,7 @@ try {
   await waitFor(
     () =>
       evaluate(
-        `document.querySelector('section[aria-labelledby="community-posts-title"] [role=status]').textContent.includes('selected community highlights')`,
+        `document.querySelector('section[aria-labelledby="community-posts-title"] [role=status]').textContent.includes('selected community notices')`,
       ),
     "honest feed failure fallback",
   );

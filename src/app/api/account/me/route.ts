@@ -12,7 +12,13 @@ export async function GET(request: Request) {
     const user = await resolveUser(request);
     return jsonOk({
       user: user
-        ? { displayName: user.displayName, handle: user.handle, role: user.role }
+        ? {
+            displayName: user.displayName,
+            handle: user.handle,
+            // The navbar draws a blobatar when this is null.
+            avatarUrl: user.avatarUrl,
+            role: user.role,
+          }
         : null,
     });
   } catch {

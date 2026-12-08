@@ -176,6 +176,10 @@
   body {
     @apply bg-background text-foreground;
   }
+  ::selection {
+    background: color-mix(in oklab, var(--color-dixie-400) 45%, transparent);
+    color: inherit;
+  }
 }
 
 @theme inline {
@@ -301,6 +305,7 @@
     border-radius: 0.6rem;
     max-width: 100%;
     height: auto;
+    margin-block: 1.5rem;
   }
 
   .post-body hr {
@@ -363,6 +368,34 @@
   .post-body [data-map] > :first-child {
     margin-block-start: 0;
   }
+
+  /* Tiptap's writing surface reuses the reading styles, plus the editing
+     affordances the renderer never needs. */
+  .ProseMirror {
+    min-height: 24rem;
+  }
+
+  .ProseMirror:focus {
+    outline: none;
+  }
+
+  .ProseMirror p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--muted-foreground);
+    pointer-events: none;
+    white-space: pre-wrap;
+  }
+
+  .ProseMirror img {
+    cursor: default;
+  }
+
+  .ProseMirror img.ProseMirror-selectednode {
+    outline: 2px solid var(--color-dixie-500);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -376,7 +409,7 @@
   }
 }
 
-/* Motion: scroll reveal, hero glow and card lift. All of it is off for reduced motion. */
+/* Motion: scroll reveal and card lift. Off for reduced motion. */
 .reveal {
   opacity: 0;
   transform: translateY(18px);
@@ -389,32 +422,6 @@
   transform: none;
 }
 
-@keyframes hero-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(3%, -4%, 0) scale(1.08);
-  }
-}
-@keyframes hero-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.hero-glow {
-  animation: hero-drift 16s ease-in-out infinite;
-}
-.hero-rise {
-  opacity: 0;
-  animation: hero-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
 .lift {
   transition:
     transform 0.25s ease,
@@ -431,13 +438,6 @@
     opacity: 1;
     transform: none;
     transition: none;
-  }
-  .hero-glow {
-    animation: none;
-  }
-  .hero-rise {
-    opacity: 1;
-    animation: none;
   }
   .lift:hover {
     transform: none;

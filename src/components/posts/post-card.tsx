@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { CoverImage } from "@/components/posts/cover-image";
+import { Avatar } from "@/components/user/avatar";
 import { formatDate, readingMinutes, tagLabel } from "@/lib/posts/format";
 import type { PostRow } from "@/lib/posts/repository";
 
@@ -17,15 +19,11 @@ export function PostCard({ post, priority = false }: { post: PostRow; priority?:
       >
         {post.coverImageUrl ? (
           <div className="aspect-[16/9] w-full overflow-hidden bg-muted">
-            {/* Covers are arbitrary author-hosted URLs, not Next-optimised assets. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <CoverImage
               src={post.coverImageUrl}
-              alt=""
               width={960}
               height={540}
-              loading={priority ? "eager" : "lazy"}
-              decoding="async"
+              priority={priority}
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
             />
           </div>
@@ -47,11 +45,21 @@ export function PostCard({ post, priority = false }: { post: PostRow; priority?:
           <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
             {post.summary}
           </p>
-          <p className="mt-auto pt-2 text-xs text-muted-foreground">
-            {author ? author.displayName : "Bangalore Bikes"} ·{" "}
-            {formatDate(post.publishedAt ?? post.updatedAt)} · {readingMinutes(post.bodyMd)} min
-            read
-          </p>
+          <div className="mt-auto flex items-center gap-2 pt-2">
+            {author && (
+              <Avatar
+                name={author.displayName}
+                handle={author.handle}
+                src={author.avatarUrl}
+                size="xs"
+              />
+            )}
+            <p className="text-xs text-muted-foreground">
+              {author ? author.displayName : "Bangalore Bikes"} ·{" "}
+              {formatDate(post.publishedAt ?? post.updatedAt)} · {readingMinutes(post.bodyMd)} min
+              read
+            </p>
+          </div>
         </div>
       </Link>
     </article>

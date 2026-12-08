@@ -246,6 +246,24 @@ function trustStatements(
   return statements;
 }
 
+/**
+ * Removes a post and everything that hangs off it. Revisions and comments
+ * cascade in the schema; the files that depend on it (uploads) are detached
+ * rather than orphaned. Authors own their drafts, moderators can remove
+ * anything that was published.
+ */
+export async function deletePost(
+  client: SqlClient,
+  options: { id: string; authorId: string; moderator?: boolean },
+): Promise<void> {
+  const current = await loadCurrent(client, options.id);
+  if (!current) throw new PostError("NOT_FOUND", "Post not found");
+  if (!options.moderator && current.authorId !== options.authorId) {
+    throw new PostError("FORBIDDEN", "Only the author can delete this post");
+  }
+  await client.execute(statement("DELETE FROM posts WHERE id = ?", [options.id]));
+}
+
 type CurrentPost = {
   id: string;
   authorId: string;

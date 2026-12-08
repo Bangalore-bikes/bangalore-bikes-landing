@@ -36,6 +36,7 @@ export default async function ModerationPage() {
     bodyHtml: post.bodyHtml,
     authorName: post.author?.displayName ?? "Unknown author",
     authorHandle: post.author?.handle ?? "unknown",
+    authorAvatarUrl: post.author?.avatarUrl ?? null,
     trustLevel: post.author?.trustLevel ?? 0,
     updatedAt: post.updatedAt,
     version: post.version,

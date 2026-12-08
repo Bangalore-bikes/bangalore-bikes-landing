@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth/guards";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
+import { resolveCoverImageField } from "@/lib/posts/cover-image";
 import { postInputSchema } from "@/lib/posts/schema";
 import { createDraft, listByAuthor } from "@/lib/posts/repository";
 import { createRateLimiter } from "@/lib/rate-limit";
@@ -40,7 +41,17 @@ export async function POST(request: Request) {
   const body = await readJson(request);
   if (!body) return jsonError(400, "Send a JSON object");
 
-  const parsed = postInputSchema.safeParse(body);
+  // Share links (Pinterest, etc.) are stored as pages; resolve them to the
+  // direct image so the cover actually renders.
+  let input: Record<string, unknown>;
+  let coverWarning: string | null = null;
+  try {
+    ({ body: input, warning: coverWarning } = await resolveCoverImageField(body));
+  } catch (error) {
+    return errorResponse(error);
+  }
+
+  const parsed = postInputSchema.safeParse(input);
   if (!parsed.success) {
     return jsonError(
       400,
@@ -54,7 +65,7 @@ export async function POST(request: Request) {
       authorId: guard.user.id,
       input: parsed.data,
     });
-    return jsonOk({ post }, 201);
+    return jsonOk({ post, coverWarning }, 201);
   } catch (error) {
     return errorResponse(error);
   }

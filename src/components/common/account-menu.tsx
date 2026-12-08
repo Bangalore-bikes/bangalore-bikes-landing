@@ -4,29 +4,9 @@ import { ChevronDown } from "lucide-react";
 import { Link } from "next-view-transitions";
 import { useEffect, useRef, useState } from "react";
 
+import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
-
-type Viewer = { displayName: string; handle: string; role: string } | null;
-
-/** undefined while loading, null when signed out. */
-function useViewer() {
-  const [viewer, setViewer] = useState<Viewer | undefined>(undefined);
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/account/me", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((data) => {
-        if (!cancelled) setViewer(data.user ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setViewer(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return { viewer, setViewer };
-}
+import { useViewer, type Viewer } from "@/hooks/use-viewer";
 
 async function logOut() {
   try {
@@ -44,6 +24,7 @@ function links(viewer: NonNullable<Viewer>) {
   return [
     { href: "/write", label: "Write a post" },
     { href: "/drafts", label: "Your posts" },
+    { href: "/account/profile", label: "Profile settings" },
     { href: `/writers/${viewer.handle}`, label: "Public profile" },
     { href: "/account/security", label: "Account security" },
     ...(viewer.role === "moderator" ? [{ href: "/moderation", label: "Moderation" }] : []),
@@ -51,7 +32,7 @@ function links(viewer: NonNullable<Viewer>) {
 }
 
 export function AccountMenu() {
-  const { viewer } = useViewer();
+  const viewer = useViewer();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement | null>(null);
 
@@ -72,7 +53,7 @@ export function AccountMenu() {
   }, [open]);
 
   if (viewer === undefined) {
-    return <div aria-hidden="true" className="h-9 w-40" />;
+    return <div aria-hidden="true" className="h-9 w-32" />;
   }
 
   if (!viewer) {
@@ -90,23 +71,43 @@ export function AccountMenu() {
 
   return (
     <div ref={box} className="relative">
-      <Button
-        variant="outline"
+      <button
+        type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
+        className="flex items-center gap-2 rounded-full border border-border bg-background py-1 pr-2.5 pl-1 transition-colors hover:border-dixie focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
-        <span className="max-w-32 truncate">{viewer.displayName}</span>
+        <Avatar
+          name={viewer.displayName}
+          handle={viewer.handle}
+          src={viewer.avatarUrl}
+          size="sm"
+        />
+        <span className="max-w-28 truncate text-sm font-medium">{viewer.displayName}</span>
         <ChevronDown
-          className={`size-4 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`size-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
           aria-hidden="true"
         />
-      </Button>
+      </button>
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+          className="absolute top-full right-0 z-50 mt-2 w-64 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
         >
+          <div className="mb-1 flex items-center gap-3 border-b border-border px-3 py-2.5">
+            <Avatar
+              name={viewer.displayName}
+              handle={viewer.handle}
+              src={viewer.avatarUrl}
+              size="md"
+              animate="always"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{viewer.displayName}</p>
+              <p className="truncate text-xs text-muted-foreground">@{viewer.handle}</p>
+            </div>
+          </div>
           {links(viewer).map((item) => (
             <Link
               key={item.href}
@@ -134,7 +135,7 @@ export function AccountMenu() {
 
 /** Stacked version for the mobile sheet. */
 export function AccountLinks() {
-  const { viewer } = useViewer();
+  const viewer = useViewer();
   if (viewer === undefined) return null;
   if (!viewer) {
     return (
@@ -150,7 +151,20 @@ export function AccountLinks() {
   }
   return (
     <>
-      <p className="text-sm text-muted-foreground">Signed in as {viewer.displayName}</p>
+      <div className="flex items-center gap-3">
+        <Avatar
+          name={viewer.displayName}
+          handle={viewer.handle}
+          src={viewer.avatarUrl}
+          size="lg"
+          ring
+          animate="always"
+        />
+        <div className="min-w-0">
+          <p className="truncate font-medium">{viewer.displayName}</p>
+          <p className="truncate text-sm text-muted-foreground">@{viewer.handle}</p>
+        </div>
+      </div>
       {links(viewer).map((item) => (
         <Button asChild variant="outline" key={item.href}>
           <Link href={item.href}>{item.label}</Link>

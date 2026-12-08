@@ -9,9 +9,6 @@ export const communityHighlights: CommunityPost[] = [
     author: "AkhiHasItAll",
     summary:
       "A rider shares their workshop experience and the location mentioned in the original discussion.",
-    imageUrl:
-      "https://preview.redd.it/service-update-with-location-v0-y2w04u7bpgvg1.jpeg?auto=webp&crop=smart&s=db025e9adf649cb46bf2b7cce323d5481c39f2bb&width=640",
-    imageAlt: "Preview image attached to the community service-update post",
   },
   {
     id: "1td5o8v",

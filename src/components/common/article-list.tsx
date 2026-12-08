@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/user/avatar";
 import type { CommunityArticle } from "@/lib/articleSchema";
 
 export function ArticleList({
@@ -24,14 +25,17 @@ export function ArticleList({
           <p className="max-w-prose leading-relaxed text-muted-foreground">
             {article.summary}
           </p>
-          <p className="text-sm text-muted-foreground">
-            By {article.author} ·{" "}
-            <time dateTime={article.publishedAt ?? article.updatedAt}>
-              {new Intl.DateTimeFormat("en-IN", {
-                dateStyle: "medium",
-                timeZone: "Asia/Kolkata",
-              }).format(new Date(article.publishedAt ?? article.updatedAt))}
-            </time>
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Avatar name={article.author} size="xs" />
+            <span>
+              By {article.author} ·{" "}
+              <time dateTime={article.publishedAt ?? article.updatedAt}>
+                {new Intl.DateTimeFormat("en-IN", {
+                  dateStyle: "medium",
+                  timeZone: "Asia/Kolkata",
+                }).format(new Date(article.publishedAt ?? article.updatedAt))}
+              </time>
+            </span>
           </p>
         </li>
       ))}

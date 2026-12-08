@@ -8,15 +8,15 @@ export function WhatsAppJoin() {
   return (
     <section
       aria-labelledby="whatsapp-join-title"
-      className="my-8 grid items-center gap-8 rounded-xl bg-secondary p-6 text-secondary-foreground sm:p-10 lg:grid-cols-[1.2fr_1fr]"
+      className="my-8 grid items-center gap-8 rounded-xl border border-border bg-secondary p-6 text-secondary-foreground sm:p-10 md:grid-cols-[1fr_15rem] lg:gap-16"
     >
       <div>
-        <MessageCircle className="size-8 text-emerald-500" aria-hidden="true" />
+        <MessageCircle className="size-7 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
         <h2
           id="whatsapp-join-title"
           className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-4xl"
         >
-          Good rides start with good company.
+          Join us on WhatsApp
         </h2>
         <p className="mt-5 max-w-prose leading-relaxed text-muted-foreground">
           Join the Bangalore Bikes WhatsApp group for community conversations
@@ -51,7 +51,7 @@ export function WhatsAppJoin() {
           </a>
         </div>
       </div>
-      <figure className="mx-auto w-full max-w-xs text-center">
+      <figure className="mx-auto w-full max-w-[15rem] text-center">
         <a
           href={communityLinks.whatsapp}
           className="block rounded-xl bg-white p-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"

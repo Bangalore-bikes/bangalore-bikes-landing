@@ -3,7 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ArticleContent } from "@/components/common/article-content";
+import { Avatar } from "@/components/user/avatar";
 import { getArticles } from "@/lib/content-source";
+import {
+  breadcrumbJsonLd,
+  communityArticleJsonLd,
+  jsonLdScript,
+} from "@/lib/seo/jsonld";
+import { ogImageUrl } from "@/lib/seo/og";
 import { isPreviewDeployment, siteOrigin, siteName } from "@/lib/siteMetadata";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -21,6 +28,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = articles.find((entry) => entry.slug === slug);
   if (!article) return { title: "Article not found", robots: { index: false } };
   const url = siteOrigin + "/blogs/" + article.slug;
+  const image = ogImageUrl({
+    title: article.title,
+    subtitle: article.summary,
+    kind: "Community story",
+  });
   return {
     title: article.title,
     description: article.summary,
@@ -36,13 +48,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt,
       authors: [article.author],
-      images: [siteOrigin + "/hero-banner.png"],
+      images: [{ url: image, width: 1200, height: 630, alt: article.title }],
     },
     twitter: {
       card: "summary_large_image",
       title: article.title,
       description: article.summary,
-      images: [siteOrigin + "/hero-banner.png"],
+      images: [image],
     },
   };
 }
@@ -54,6 +66,19 @@ export default async function ArticlePage({ params }: Props) {
   if (!article) notFound();
   return (
     <main className="mx-auto w-full max-w-3xl space-y-8 py-12 sm:py-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript([
+            communityArticleJsonLd(article),
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Community stories", path: "/blogs" },
+              { name: article.title, path: `/blogs/${article.slug}` },
+            ]),
+          ]),
+        }}
+      />
       <Link className="underline underline-offset-4" href="/blogs">
         All community stories
       </Link>
@@ -65,7 +90,10 @@ export default async function ArticlePage({ params }: Props) {
           <p className="text-lg leading-relaxed text-muted-foreground">
             {article.summary}
           </p>
-          <p>By {article.author}</p>
+          <p className="flex items-center gap-2 font-medium">
+            <Avatar name={article.author} size="sm" />
+            <span>By {article.author}</span>
+          </p>
           <p className="text-sm text-muted-foreground">
             Published{" "}
             <time dateTime={article.publishedAt}>

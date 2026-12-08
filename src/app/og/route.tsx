@@ -33,11 +33,11 @@ export function GET(request: Request) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#0c0d0f",
+          background: "#141414",
           backgroundImage:
-            "radial-gradient(circle at 82% 18%, rgba(249,115,22,0.38), transparent 42%), radial-gradient(circle at 8% 92%, rgba(56,189,248,0.22), transparent 46%)",
+            "radial-gradient(circle at 82% 18%, rgba(252,188,4,0.28), transparent 44%), radial-gradient(circle at 8% 92%, rgba(252,188,4,0.12), transparent 46%)",
           padding: "64px 72px",
-          color: "#f8fafc",
+          color: "#f5f5f5",
           fontFamily: "sans-serif",
         }}
       >
@@ -47,16 +47,16 @@ export function GET(request: Request) {
               width: 46,
               height: 46,
               borderRadius: 12,
-              background: "#f97316",
+              background: "#fcbc04",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 26,
+              fontSize: 24,
               fontWeight: 700,
-              color: "#0c0d0f",
+              color: "#141414",
             }}
           >
-            B
+            BB
           </div>
           <div
             style={{
@@ -65,11 +65,11 @@ export function GET(request: Request) {
               fontSize: 22,
               letterSpacing: 2,
               textTransform: "uppercase",
-              color: "#cbd5f5",
+              color: "#f5f5f5",
             }}
           >
             <span>Bangalore Bikes</span>
-            <span style={{ fontSize: 16, letterSpacing: 3, color: "#94a3b8" }}>
+            <span style={{ fontSize: 16, letterSpacing: 3, color: "#a3a3a3" }}>
               {kind}
             </span>
           </div>

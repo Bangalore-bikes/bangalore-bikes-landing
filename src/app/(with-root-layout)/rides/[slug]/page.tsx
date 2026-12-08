@@ -3,10 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { RideAvailability } from "@/components/rides/ride-directory";
+import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
 import { getRides } from "@/lib/content-source";
 import { formatRideDate } from "@/lib/rides";
-import { isPreviewDeployment, siteOrigin } from "@/lib/siteMetadata";
+import { breadcrumbJsonLd, jsonLdScript, rideEventJsonLd } from "@/lib/seo/jsonld";
+import { ogImageUrl } from "@/lib/seo/og";
+import { isPreviewDeployment, siteName, siteOrigin } from "@/lib/siteMetadata";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -22,10 +25,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const rides = await getRides();
   const ride = rides.find((entry) => entry.slug === slug);
   if (!ride) return { title: "Ride not found", robots: { index: false } };
+  const url = siteOrigin + "/rides/" + ride.slug;
+  const image = ogImageUrl({
+    title: ride.title,
+    subtitle: `${ride.meetingPoint} to ${ride.destination} · ${ride.distanceKm} km`,
+    kind: "Community ride",
+  });
   return {
     title: ride.title,
     description: ride.description,
-    alternates: { canonical: siteOrigin + "/rides/" + ride.slug },
+    alternates: { canonical: url },
     robots: {
       index: !isPreviewDeployment && ride.status !== "cancelled",
       follow: true,
@@ -33,8 +42,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: ride.title,
       description: ride.description,
-      url: siteOrigin + "/rides/" + ride.slug,
+      url,
+      siteName,
       type: "website",
+      images: [{ url: image, width: 1200, height: 630, alt: ride.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: ride.title,
+      description: ride.description,
+      images: [image],
     },
   };
 }
@@ -46,6 +63,19 @@ export default async function RidePage({ params }: Props) {
   if (!ride) notFound();
   return (
     <main className="mx-auto w-full max-w-3xl space-y-8 py-12 sm:py-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript([
+            rideEventJsonLd(ride),
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Rides", path: "/rides" },
+              { name: ride.title, path: `/rides/${ride.slug}` },
+            ]),
+          ]),
+        }}
+      />
       <Link href="/rides" className="underline underline-offset-4">
         All community rides
       </Link>
@@ -64,7 +94,10 @@ export default async function RidePage({ params }: Props) {
         ].map(([label, value]) => (
           <div key={label}>
             <dt className="font-semibold">{label}</dt>
-            <dd className="mt-1 text-muted-foreground">{value}</dd>
+            <dd className="mt-1 flex items-center gap-2 text-muted-foreground">
+              {label === "Organizer" && <Avatar name={String(value)} size="xs" />}
+              <span>{value}</span>
+            </dd>
           </div>
         ))}
       </dl>

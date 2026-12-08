@@ -6,7 +6,7 @@ export function WikiHighlights() {
   return (
     <section
       aria-labelledby="wiki-highlights-title"
-      className="grid gap-8 border-b border-border py-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14"
+      className="grid gap-8 border-t border-border pt-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14"
     >
       <div>
         <h2

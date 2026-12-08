@@ -8,13 +8,16 @@ const ORIGIN = "https://example.test";
 const {
   ORGANIZATION_ID,
   WEBSITE_ID,
+  faqPageFromHtmlJsonLd,
   guideArticleJsonLd,
   itemListJsonLd,
   jsonLdScript,
   organizationJsonLd,
+  profilePageJsonLd,
+  rideEventJsonLd,
   websiteJsonLd,
 } = await import("../src/lib/seo/jsonld.ts");
-const { llmsTxt, postMarkdown, wikiGuideMarkdown } = await import(
+const { llmsFullTxt, llmsTxt, postMarkdown, wikiGuideMarkdown } = await import(
   "../src/lib/seo/content-mirrors.ts"
 );
 const { INDEXNOW_KEY, indexNowPayload, submitUrls } = await import(
@@ -174,4 +177,52 @@ test("indexnow never submits outside production", async () => {
   } finally {
     process.env.NODE_ENV = previous;
   }
+});
+
+test("ride event, profile page, FAQPage, and llms-full.txt emit valid structured data", () => {
+  const event = rideEventJsonLd({
+    slug: "nandi-sunday",
+    title: "Nandi Sunday ride",
+    description: "Meet at Hebbal",
+    startsAt: "2035-01-20T06:00:00+05:30",
+    endsAt: "2035-01-20T10:00:00+05:30",
+    meetingPoint: "Hebbal",
+    destination: "Nandi Hills",
+    distanceKm: 60,
+    organizer: "Ride Lead",
+    experience: "Beginner friendly",
+    redditUrl: "https://www.reddit.com/r/bangalorebikes/comments/abc123/test/",
+    updatedAt: "2026-11-23T00:00:00Z",
+    confirmed: true,
+    status: "scheduled",
+  });
+  assert.equal(event["@type"], "SportsEvent");
+  assert.equal(event.eventStatus, "https://schema.org/EventScheduled");
+
+  const profile = profilePageJsonLd({
+    handle: "arjun",
+    displayName: "Arjun",
+    bio: "Sunday rider",
+    avatarUrl: null,
+    createdAt: "2026-11-01T00:00:00.000Z",
+  });
+  assert.equal(profile["@type"], "ProfilePage");
+  assert.equal(profile.mainEntity.alternateName, "@arjun");
+
+  const faq = faqPageFromHtmlJsonLd(
+    '<section data-faq=""><details><summary>Helmet required?</summary><p>Yes, full face.</p></details></section>',
+    `${ORIGIN}/posts/nandi`,
+  );
+  assert.equal(faq?.["@type"], "FAQPage");
+  assert.equal(faq?.mainEntity?.[0]?.name, "Helmet required?");
+
+  const full = llmsFullTxt({
+    origin: ORIGIN,
+    guides: [guide],
+    destinationCount: 109,
+    posts: [{ slug: post.slug, title: post.title, summary: post.summary, publishedAt: post.publishedAt }],
+  });
+  assert.ok(full.includes("# Bangalore Bikes — Complete Community Reference"));
+  assert.ok(full.includes("Group rides"));
+  assert.ok(full.includes(post.title));
 });

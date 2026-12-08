@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Avatar } from "@/components/user/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -15,6 +16,7 @@ export type QueueItem = {
   bodyHtml: string | null;
   authorName: string;
   authorHandle: string;
+  authorAvatarUrl?: string | null;
   trustLevel: number;
   updatedAt: string;
   version: number;
@@ -95,6 +97,12 @@ export function ModerationQueue({ items }: { items: QueueItem[] }) {
           <li key={item.id} className="rounded-xl border bg-card p-5">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Avatar
+                  name={item.authorName}
+                  handle={item.authorHandle}
+                  src={item.authorAvatarUrl}
+                  size="sm"
+                />
                 <Badge variant="secondary">
                   {TRUST_LABEL[item.trustLevel] ?? "Author"}
                 </Badge>

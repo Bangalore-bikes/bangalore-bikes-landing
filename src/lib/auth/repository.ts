@@ -170,6 +170,24 @@ export async function markEmailVerified(
   );
 }
 
+export async function updateUserProfile(
+  client: SqlClient,
+  userId: string,
+  input: { displayName: string; bio: string | null; avatarUrl: string | null },
+): Promise<StoredUser> {
+  const result = await client.execute(
+    statement(
+      `UPDATE users SET display_name = ?, bio = ?, avatar_url = ?
+       WHERE id = ? AND disabled_at IS NULL
+       RETURNING *`,
+      [input.displayName, input.bio, input.avatarUrl, userId],
+    ),
+  );
+  const row = result.rows[0];
+  if (!row) throw new Error("That account is no longer available");
+  return toUser(row);
+}
+
 export async function updatePasswordHash(
   client: SqlClient,
   userId: string,

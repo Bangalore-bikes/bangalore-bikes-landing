@@ -1,7 +1,8 @@
 import { communityLinks } from "../community.ts";
+import type { CommunityArticle } from "../articleSchema.ts";
+import type { Ride } from "../rideSchema.ts";
 import { siteName, siteOrigin } from "../siteMetadata.ts";
-import type { Destination } from "../wiki.ts";
-import type { WikiGuide } from "../wiki.ts";
+import type { Destination, WikiGuide } from "../wiki.ts";
 
 export { breadcrumbJsonLd, jsonLdScript } from "./post-jsonld.ts";
 
@@ -38,11 +39,28 @@ export function organizationJsonLd(): Record<string, unknown> {
       "@type": "ImageObject",
       url: `${siteOrigin}/logo-max-res.jpeg`,
     },
+    location: {
+      "@type": "Place",
+      name: "Bengaluru, Karnataka, India",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Bengaluru",
+        addressRegion: "Karnataka",
+        addressCountry: "IN",
+      },
+    },
     areaServed: {
       "@type": "City",
       name: "Bengaluru",
       containedInPlace: { "@type": "State", name: "Karnataka" },
     },
+    knowsAbout: [
+      "Motorcycles",
+      "Group riding",
+      "Bengaluru weekend rides",
+      "Karnataka touring routes",
+      "Motorcycle maintenance",
+    ],
     sameAs: [communityLinks.subreddit, communityLinks.whatsapp],
   };
 }
@@ -127,7 +145,8 @@ export function destinationJsonLd(
 /**
  * Only used where the page visibly lists links to those same URLs, so the
  * markup describes the page rather than an imagined catalogue.
- */export function itemListJsonLd(options: {
+ */
+export function itemListJsonLd(options: {
   name: string;
   path: string;
   items: Array<{ name: string; path: string }>;
@@ -143,6 +162,141 @@ export function destinationJsonLd(
       position: index + 1,
       name: item.name,
       url: `${siteOrigin}${item.path}`,
+    })),
+  };
+}
+
+export function rideEventJsonLd(ride: Ride): Record<string, unknown> {
+  const url = `${siteOrigin}/rides/${ride.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "SportsEvent",
+    "@id": `${url}#event`,
+    name: ride.title,
+    description: ride.description,
+    url,
+    startDate: ride.startsAt,
+    endDate: ride.endsAt,
+    inLanguage: "en-IN",
+    isAccessibleForFree: true,
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    eventStatus:
+      ride.status === "cancelled"
+        ? "https://schema.org/EventCancelled"
+        : "https://schema.org/EventScheduled",
+    location: {
+      "@type": "Place",
+      name: `${ride.meetingPoint} to ${ride.destination}`,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Bengaluru",
+        addressRegion: "Karnataka",
+        addressCountry: "IN",
+      },
+    },
+    organizer: {
+      "@type": "Person",
+      name: ride.organizer,
+    },
+    publisher: { "@id": ORGANIZATION_ID },
+  };
+}
+
+export function profilePageJsonLd(user: {
+  handle: string;
+  displayName: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  createdAt: string;
+}): Record<string, unknown> {
+  const url = `${siteOrigin}/writers/${user.handle}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    "@id": `${url}#profile`,
+    url,
+    dateCreated: user.createdAt,
+    isPartOf: { "@id": WEBSITE_ID },
+    mainEntity: {
+      "@type": "Person",
+      name: user.displayName,
+      alternateName: `@${user.handle}`,
+      url,
+      ...(user.bio ? { description: user.bio } : {}),
+      ...(user.avatarUrl ? { image: user.avatarUrl } : {}),
+    },
+  };
+}
+
+export function communityArticleJsonLd(
+  article: CommunityArticle,
+): Record<string, unknown> {
+  const url = `${siteOrigin}/blogs/${article.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": `${url}#article`,
+    headline: article.title.slice(0, 110),
+    description: article.summary,
+    url,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    inLanguage: "en-IN",
+    isAccessibleForFree: true,
+    isPartOf: { "@id": WEBSITE_ID },
+    ...(article.publishedAt ? { datePublished: article.publishedAt } : {}),
+    dateModified: article.updatedAt,
+    author: { "@type": "Person", name: article.author },
+    publisher: { "@id": ORGANIZATION_ID },
+  };
+}
+
+function stripTags(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Extracts explicit FAQ question/answer pairs from `:::faq` blocks rendered in
+ * post HTML so Answer Engines get structured Q&A without inventing content.
+ */
+export function faqPageFromHtmlJsonLd(
+  html: string,
+  url: string,
+): Record<string, unknown> | null {
+  const faqSections = [...html.matchAll(/<section[^>]*data-faq[^>]*>([\s\S]*?)<\/section>/gi)];
+  if (faqSections.length === 0) return null;
+
+  const entries: Array<{ question: string; answer: string }> = [];
+  for (const section of faqSections) {
+    const details = [...section[1].matchAll(/<details[^>]*>([\s\S]*?)<\/details>/gi)];
+    for (const block of details) {
+      const summaryMatch = block[1].match(/<summary[^>]*>([\s\S]*?)<\/summary>/i);
+      if (!summaryMatch) continue;
+      const question = stripTags(summaryMatch[1]);
+      const answer = stripTags(block[1].replace(summaryMatch[0], ""));
+      if (question && answer) entries.push({ question, answer });
+    }
+  }
+  if (entries.length === 0) return null;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": `${url}#faq`,
+    mainEntity: entries.map((entry) => ({
+      "@type": "Question",
+      name: entry.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: entry.answer,
+      },
     })),
   };
 }

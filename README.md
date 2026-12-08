@@ -38,6 +38,8 @@ npm test                 # unit tests, including comments, auth and SEO
 npm run validate:content
 npm run build
 npm run test:seo         # inspects the build output, so build first
+npx playwright install chromium
+npm run test:e2e         # uses the built app, an isolated database, and no email delivery
 ```
 
 Pull requests and pushes to `main` run these, both builds, and Chrome smoke checks. See [automated checks](./docs/automated-checks.md).
@@ -49,6 +51,22 @@ Pull requests and pushes to `main` run these, both builds, and Chrome smoke chec
 - Rider posts, accounts and comments: the database, managed through the site. See [community publishing](./docs/community-blogging.md).
 
 ## Accounts, posts and comments
+
+### Bring over a WhatsApp announcement
+
+Keep day-to-day planning in the relevant ride subgroup. Once an organizer
+confirms the details, open the subgroup or announcement chat in WhatsApp and
+choose **Export chat → Without media**. Extract the text file if WhatsApp
+provides a ZIP. On the site, go to **Write a post → Import from WhatsApp**.
+Choose the messages, remove private links or contact details in the review
+step, then add the edited text to the draft and save it.
+
+The export file is read on your device. The normal editor sends the reviewed
+excerpt for Markdown preview. Posts follow the usual publishing rules.
+For a listing on **Rides** with a calendar download, the organizer still needs
+to provide a confirmed date, meeting point, destination, distance, organizer,
+and a public r/BangaloreBikes discussion link. The post importer does not
+create that listing or keep WhatsApp in sync.
 
 Anyone can sign up, confirm their email and write in Markdown. First posts are reviewed; trusted authors publish immediately. Signed-in riders can comment on published posts (plain text, 1000 characters, 10 per hour). Authors can delete their own comments and moderators can delete any. Details and the trust rules are in [community publishing](./docs/community-blogging.md).
 
