@@ -362,5 +362,9 @@ test("post reactions toggle useful count and moderation user controls enforce gu
     queueUrl: "https://example.test/moderation",
   });
   assert.ok(mail.subject.includes("Test review"));
-  assert.ok(mail.text.includes("https://example.test/moderation"));
+  assert.ok(
+    mail.text
+      .split("\n")
+      .includes("Review it in the moderation queue: https://example.test/moderation"),
+  );
 });
