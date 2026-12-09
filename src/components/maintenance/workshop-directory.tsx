@@ -1,7 +1,8 @@
 "use client";
 
-import { ExternalLink, MapPin, MessageSquarePlus, Search, Star, Trash2 } from "lucide-react";
+import { ExternalLink, MapPin, MessageSquarePlus, Plus, Search, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 
 import { Avatar } from "@/components/user/avatar";
@@ -291,12 +292,69 @@ export function WorkshopDirectory({
   workshops: readonly WorkshopEntry[];
   initialSummaries: Record<string, WorkshopReviewSummary>;
 }) {
+  const router = useRouter();
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [area, setArea] = useState<"All" | BengaluruArea>("All");
   const [openSlug, setOpenSlug] = useState<string | null>(workshops[0]?.slug ?? null);
   const [summaries, setSummaries] =
     useState<Record<string, WorkshopReviewSummary>>(initialSummaries);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newArea, setNewArea] = useState<BengaluruArea>("South / JP Nagar & Jayanagar");
+  const [newSpecs, setNewSpecs] = useState("General Service, Multi-brand");
+  const [newMap, setNewMap] = useState("");
+  const [newSummary, setNewSummary] = useState("");
+  const [suggestBusy, setSuggestBusy] = useState(false);
+  const [suggestMsg, setSuggestMsg] = useState("");
+  const [suggestErr, setSuggestErr] = useState("");
+
+  async function submitSuggestion(event: FormEvent) {
+    event.preventDefault();
+    setSuggestBusy(true);
+    setSuggestErr("");
+    setSuggestMsg("");
+    try {
+      const specialities = newSpecs
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .slice(0, 4);
+      const response = await fetch("/api/workshops", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newName.trim(),
+          area: newArea,
+          specialities,
+          summary: newSummary.trim(),
+          mapUrl: newMap.trim() || undefined,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        setSuggestErr("Sign in first to suggest a Bengaluru workshop.");
+        return;
+      }
+      if (!response.ok) {
+        setSuggestErr(data.message ?? "Could not submit workshop.");
+        return;
+      }
+      setNewName("");
+      setNewMap("");
+      setNewSummary("");
+      setSuggestMsg(
+        data.status === "published"
+          ? "Workshop added to the directory."
+          : "Submitted for moderator review — it will appear once approved.",
+      );
+      if (data.status === "published") router.refresh();
+    } catch {
+      setSuggestErr("Network error while submitting workshop.");
+    } finally {
+      setSuggestBusy(false);
+    }
+  }
 
   const updateSummary = useCallback((summary: WorkshopReviewSummary) => {
     setSummaries((prev) => ({ ...prev, [summary.workshopSlug]: summary }));
@@ -360,9 +418,114 @@ export function WorkshopDirectory({
         </fieldset>
       </div>
 
-      <p role="status" aria-live="polite" className="border-b border-border pb-3 text-sm text-muted-foreground">
-        {visible.length} {visible.length === 1 ? "workshop" : "workshops"} listed
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+          {visible.length} {visible.length === 1 ? "workshop" : "workshops"} listed
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          aria-expanded={suggestOpen}
+          onClick={() => setSuggestOpen((prev) => !prev)}
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          <span>{suggestOpen ? "Close form" : "Suggest a workshop"}</span>
+        </Button>
+      </div>
+
+      {suggestOpen && (
+        <form
+          onSubmit={submitSuggestion}
+          className="space-y-4 rounded-xl border border-border bg-card p-5"
+        >
+          <div className="space-y-1">
+            <h3 className="text-lg font-semibold">Suggest a Bengaluru workshop</h3>
+            <p className="text-xs text-muted-foreground">
+              Only add garages you have visited yourself. Trusted authors publish
+              immediately; new accounts go through moderation.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="suggest-name">Workshop name</Label>
+              <Input
+                id="suggest-name"
+                required
+                minLength={3}
+                maxLength={80}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Torque Garage Koramangala"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="suggest-area">Bengaluru area</Label>
+              <select
+                id="suggest-area"
+                value={newArea}
+                onChange={(e) => setNewArea(e.target.value as BengaluruArea)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                {AREAS.filter((item) => item !== "All").map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="suggest-specs">Specialities (comma-separated)</Label>
+              <Input
+                id="suggest-specs"
+                required
+                value={newSpecs}
+                onChange={(e) => setNewSpecs(e.target.value)}
+                placeholder="General Service, Suspension, KTM"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="suggest-map">Google Maps link (optional)</Label>
+              <Input
+                id="suggest-map"
+                type="url"
+                value={newMap}
+                onChange={(e) => setNewMap(e.target.value)}
+                placeholder="https://maps.app.goo.gl/…"
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="suggest-summary">Your service experience</Label>
+            <Textarea
+              id="suggest-summary"
+              required
+              minLength={25}
+              maxLength={600}
+              rows={3}
+              value={newSummary}
+              onChange={(e) => setNewSummary(e.target.value)}
+              placeholder="Which bike did you take, what work was done, and what should other riders check upfront? (25+ chars)"
+            />
+          </div>
+          {suggestErr && (
+            <p role="alert" className="text-sm text-destructive">
+              {suggestErr}
+            </p>
+          )}
+          {suggestMsg && (
+            <p role="status" className="text-sm text-emerald-600">
+              {suggestMsg}
+            </p>
+          )}
+          <Button type="submit" disabled={suggestBusy}>
+            {suggestBusy ? "Submitting…" : "Submit workshop"}
+          </Button>
+        </form>
+      )}
 
       {visible.length === 0 ? (
         <div className="rounded-xl border bg-card p-8 text-center">

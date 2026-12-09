@@ -58,6 +58,7 @@ test("migration is idempotent and creates every table", async (t) => {
     "post_comments",
     "post_reactions",
     "workshop_reviews",
+    "submitted_workshops",
     "community_rides",
     "ride_rsvps",
     "rate_limits",

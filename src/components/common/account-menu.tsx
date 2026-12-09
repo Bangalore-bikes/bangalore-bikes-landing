@@ -27,7 +27,12 @@ function links(viewer: NonNullable<Viewer>) {
     { href: "/account/profile", label: "Profile settings" },
     { href: `/writers/${viewer.handle}`, label: "Public profile" },
     { href: "/account/security", label: "Account security" },
-    ...(viewer.role === "moderator" ? [{ href: "/moderation", label: "Moderation" }] : []),
+    ...(viewer.role === "moderator"
+      ? [
+          { href: "/moderation", label: "Moderation" },
+          { href: "/admin", label: "Content admin" },
+        ]
+      : []),
   ];
 }
 

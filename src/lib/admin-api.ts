@@ -2,20 +2,36 @@ import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
 
 import { authOptions, hasAuthConfig, isAdminLogin } from "./auth";
+import { requireModerator } from "./auth/guards";
+import { getServerUser } from "./auth/server";
 import { ContentStoreError } from "./content-store";
 import { publicPathsFor, type CollectionName } from "./content-config";
+import { getPostsClient, hasDatabaseConfig } from "./db";
 
 export type AdminGuard =
   | { ok: true; login: string }
   | { ok: false; status: number; message: string };
 
-export async function requireAdmin(): Promise<AdminGuard> {
+export async function requireAdmin(request?: Request): Promise<AdminGuard> {
+  if (hasDatabaseConfig()) {
+    if (request) {
+      const mod = await requireModerator(request, getPostsClient());
+      if (mod.ok) return { ok: true, login: `@${mod.user.handle}` };
+    } else {
+      const viewer = await getServerUser();
+      if (viewer?.role === "moderator") {
+        return { ok: true, login: `@${viewer.handle}` };
+      }
+    }
+  }
+
   if (!hasAuthConfig()) {
     return {
       ok: false,
-      status: 503,
-      message:
-        "Admin sign-in is not configured. See docs/activation-guide.md.",
+      status: hasDatabaseConfig() ? 401 : 503,
+      message: hasDatabaseConfig()
+        ? "Sign in with a moderator account (ADMIN_EMAILS) to manage content."
+        : "Admin sign-in is not configured. See docs/activation-guide.md.",
     };
   }
   try {
@@ -24,14 +40,14 @@ export async function requireAdmin(): Promise<AdminGuard> {
       return {
         ok: false,
         status: 401,
-        message: "Sign in with GitHub to manage content.",
+        message: "Sign in to manage content.",
       };
     }
     if (!isAdminLogin(session.user.login)) {
       return {
         ok: false,
         status: 403,
-        message: "This GitHub account is not an approved moderator.",
+        message: "This account is not an approved moderator.",
       };
     }
     return { ok: true, login: session.user.login as string };

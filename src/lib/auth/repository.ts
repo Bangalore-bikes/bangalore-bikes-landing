@@ -400,3 +400,92 @@ export async function invalidateTokens(
     ),
   );
 }
+
+export type ModerationUserSummary = {
+  id: string;
+  handle: string;
+  displayName: string;
+  avatarUrl: string | null;
+  bikeFlair: string | null;
+  role: UserRole;
+  trustLevel: TrustLevel;
+  approvedCount: number;
+  rejectedCount: number;
+  disabledAt: string | null;
+  createdAt: string;
+  emailVerified: boolean;
+};
+
+export async function listUsersForModeration(
+  client: SqlClient,
+): Promise<ModerationUserSummary[]> {
+  const result = await client.execute(
+    statement(
+      `SELECT id, handle, display_name, avatar_url, bike_flair, role, trust_level,
+              approved_count, rejected_count, disabled_at, created_at, email_verified_at
+       FROM users
+       ORDER BY created_at DESC
+       LIMIT 200`,
+    ),
+  );
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    handle: String(row.handle),
+    displayName: String(row.display_name),
+    avatarUrl: row.avatar_url == null ? null : String(row.avatar_url),
+    bikeFlair: row.bike_flair == null ? null : String(row.bike_flair),
+    role: String(row.role) as UserRole,
+    trustLevel: Number(row.trust_level) as TrustLevel,
+    approvedCount: Number(row.approved_count),
+    rejectedCount: Number(row.rejected_count),
+    disabledAt: row.disabled_at == null ? null : String(row.disabled_at),
+    createdAt: String(row.created_at),
+    emailVerified: Boolean(row.email_verified_at),
+  }));
+}
+
+export async function updateUserModeration(
+  client: SqlClient,
+  input: {
+    targetUserId: string;
+    actorUserId: string;
+    action: "trust" | "reset-trust" | "disable" | "enable";
+  },
+): Promise<void> {
+  if (input.targetUserId === input.actorUserId) {
+    throw new Error("You cannot change your own moderation status");
+  }
+  const target = await findUserById(client, input.targetUserId);
+  if (!target) throw new Error("Account not found");
+  if (target.role === "moderator" && input.action === "disable") {
+    throw new Error("Moderator accounts cannot be disabled here");
+  }
+
+  if (input.action === "trust") {
+    await client.execute(
+      statement("UPDATE users SET trust_level = 1 WHERE id = ?", [target.id]),
+    );
+  } else if (input.action === "reset-trust") {
+    await client.execute(
+      statement("UPDATE users SET trust_level = 0 WHERE id = ?", [target.id]),
+    );
+  } else if (input.action === "disable") {
+    const now = new Date().toISOString();
+    await client.batch(
+      [
+        statement("UPDATE users SET disabled_at = ? WHERE id = ?", [
+          now,
+          target.id,
+        ]),
+        statement("DELETE FROM sessions WHERE user_id = ?", [target.id]),
+      ],
+      "write",
+    );
+  } else if (input.action === "enable") {
+    await client.execute(
+      statement("UPDATE users SET disabled_at = NULL WHERE id = ?", [
+        target.id,
+      ]),
+    );
+  }
+}

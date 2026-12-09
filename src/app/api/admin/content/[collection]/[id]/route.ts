@@ -22,7 +22,7 @@ function readVersion(value: unknown): number | null {
 }
 
 export async function PUT(request: Request, { params }: Context) {
-  const guard = await requireAdmin();
+  const guard = await requireAdmin(request);
   if (!guard.ok) return jsonError(guard.status, guard.message);
 
   const { collection, id } = await params;
@@ -66,7 +66,7 @@ export async function PUT(request: Request, { params }: Context) {
 }
 
 export async function DELETE(request: Request, { params }: Context) {
-  const guard = await requireAdmin();
+  const guard = await requireAdmin(request);
   if (!guard.ok) return jsonError(guard.status, guard.message);
 
   const { collection, id } = await params;

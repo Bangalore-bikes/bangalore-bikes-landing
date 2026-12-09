@@ -2,24 +2,36 @@ import Link from "next/link";
 
 import { CommunityPage } from "@/components/common/community-page";
 import { WorkshopDirectory } from "@/components/maintenance/workshop-directory";
-import { WORKSHOPS } from "@/data/workshops";
+import { WORKSHOPS, type WorkshopEntry } from "@/data/workshops";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import {
   listWorkshopSummaries,
   type WorkshopReviewSummary,
 } from "@/lib/workshops/reviews";
+import { listPublishedSubmittedWorkshops } from "@/lib/workshops/submissions";
 
 export const revalidate = 60;
 
 export default async function GaragesPage() {
   let summaries: Record<string, WorkshopReviewSummary> = {};
+  let submitted: WorkshopEntry[] = [];
   if (hasDatabaseConfig()) {
     try {
-      summaries = await listWorkshopSummaries(getPostsClient());
+      const client = getPostsClient();
+      [summaries, submitted] = await Promise.all([
+        listWorkshopSummaries(client),
+        listPublishedSubmittedWorkshops(client),
+      ]);
     } catch {
       summaries = {};
+      submitted = [];
     }
   }
+  const seen = new Set(WORKSHOPS.map((item) => item.slug));
+  const workshops = [
+    ...WORKSHOPS,
+    ...submitted.filter((item) => !seen.has(item.slug)),
+  ];
 
   return (
     <CommunityPage
@@ -28,7 +40,7 @@ export default async function GaragesPage() {
       actionLabel="Browse manufacturer manuals"
       actionUrl="/maintenance/manuals"
     >
-      <WorkshopDirectory workshops={WORKSHOPS} initialSummaries={summaries} />
+      <WorkshopDirectory workshops={workshops} initialSummaries={summaries} />
 
       <section aria-labelledby="compare-workshops-title">
         <h2 id="compare-workshops-title" className="text-2xl font-semibold">
