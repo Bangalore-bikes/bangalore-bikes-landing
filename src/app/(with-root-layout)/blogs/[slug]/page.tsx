@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ArticleContent } from "@/components/common/article-content";
+import { CoverImage } from "@/components/posts/cover-image";
 import { Avatar } from "@/components/user/avatar";
 import { getArticles } from "@/lib/content-source";
 import {
@@ -28,11 +29,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = articles.find((entry) => entry.slug === slug);
   if (!article) return { title: "Article not found", robots: { index: false } };
   const url = siteOrigin + "/blogs/" + article.slug;
-  const image = ogImageUrl({
-    title: article.title,
-    subtitle: article.summary,
-    kind: "Community story",
-  });
+  const image =
+    article.imageUrl ??
+    ogImageUrl({
+      title: article.title,
+      subtitle: article.summary,
+      kind: "Community story",
+    });
   return {
     title: article.title,
     description: article.summary,
@@ -115,6 +118,18 @@ export default async function ArticlePage({ params }: Props) {
             </p>
           )}
         </header>
+        {article.imageUrl && (
+          <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-border bg-muted">
+            <CoverImage
+              src={article.imageUrl}
+              alt={article.imageAlt ?? article.title}
+              width={1200}
+              height={675}
+              priority
+              className="h-full w-full object-cover"
+            />
+          </div>
+        )}
         <ArticleContent article={article} />
       </article>
     </main>

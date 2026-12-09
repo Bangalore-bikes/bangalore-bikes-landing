@@ -19,6 +19,7 @@ const DDL = [
     avatar_url TEXT,
     bike_flair TEXT,
     riding_area TEXT,
+    bike_image_url TEXT,
     role TEXT NOT NULL DEFAULT 'rider' CHECK (role IN ('rider','moderator')),
     trust_level INTEGER NOT NULL DEFAULT 0 CHECK (trust_level BETWEEN 0 AND 2),
     approved_count INTEGER NOT NULL DEFAULT 0,
@@ -128,6 +129,7 @@ const DDL = [
     body TEXT NOT NULL,
     visit_month TEXT,
     bike_model TEXT,
+    image_url TEXT,
     status TEXT NOT NULL DEFAULT 'pending'
       CHECK (status IN ('pending','published','rejected')),
     created_at TEXT NOT NULL
@@ -148,6 +150,7 @@ const DDL = [
     pace TEXT NOT NULL,
     directions_url TEXT,
     discussion_url TEXT,
+    image_url TEXT,
     author_id TEXT NOT NULL REFERENCES users(id),
     status TEXT NOT NULL DEFAULT 'scheduled'
       CHECK (status IN ('scheduled','cancelled')),
@@ -177,6 +180,7 @@ const DDL = [
     specialities TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(specialities)),
     summary TEXT NOT NULL,
     map_url TEXT,
+    image_url TEXT,
     author_id TEXT NOT NULL REFERENCES users(id),
     status TEXT NOT NULL DEFAULT 'pending'
       CHECK (status IN ('pending','published','rejected')),
@@ -246,7 +250,7 @@ export type MigrationReport = { fts: boolean };
 
 async function ensureColumn(
   client: SqlClient,
-  table: "users" | "workshop_reviews",
+  table: "users" | "workshop_reviews" | "community_rides" | "submitted_workshops",
   column: string,
   definition: string,
 ): Promise<void> {
@@ -268,7 +272,11 @@ export async function migratePosts(
   );
   await ensureColumn(client, "users", "bike_flair", "TEXT");
   await ensureColumn(client, "users", "riding_area", "TEXT");
+  await ensureColumn(client, "users", "bike_image_url", "TEXT");
   await ensureColumn(client, "workshop_reviews", "bike_model", "TEXT");
+  await ensureColumn(client, "workshop_reviews", "image_url", "TEXT");
+  await ensureColumn(client, "community_rides", "image_url", "TEXT");
+  await ensureColumn(client, "submitted_workshops", "image_url", "TEXT");
   await client.execute({
     sql: "CREATE INDEX IF NOT EXISTS rate_limits_expiry ON rate_limits(window_start)",
   });

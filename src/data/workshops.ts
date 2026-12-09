@@ -12,6 +12,7 @@ export interface WorkshopEntry {
   summary: string;
   disclaimer: string;
   mapUrl?: string;
+  imageUrl?: string;
   sourceUrl?: string;
   sourceLabel?: string;
 }

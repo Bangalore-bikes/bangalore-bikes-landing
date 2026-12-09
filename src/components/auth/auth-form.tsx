@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { useAppDispatch } from "@/hooks/use-viewer";
+import { fetchNotifications } from "@/store/notifications-slice";
+import { refreshViewer } from "@/store/viewer-slice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,6 +45,7 @@ export function AuthForm({
   next?: string;
 }) {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const [pending, setPending] = useState(false);
   const [mfaRequired, setMfaRequired] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle", message: "" });
@@ -73,6 +77,8 @@ export function AuthForm({
       }
       setStatus({ kind: "success", message: data.message ?? "Done." });
       if (mode === "login" || mode === "verify") {
+        await dispatch(refreshViewer());
+        void dispatch(fetchNotifications());
         router.push(next);
         router.refresh();
       }

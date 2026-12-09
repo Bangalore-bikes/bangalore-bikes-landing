@@ -2,9 +2,10 @@
 
 import { Bell, CheckCheck } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import type { NotificationRow } from "@/lib/notifications";
+import { useAppDispatch, useAppSelector } from "@/hooks/use-viewer";
+import { fetchNotifications, markNotificationsRead } from "@/store/notifications-slice";
 
 function when(iso: string): string {
   return new Intl.DateTimeFormat("en-IN", {
@@ -17,26 +18,18 @@ function when(iso: string): string {
 }
 
 export function NotificationBell() {
+  const dispatch = useAppDispatch();
+  const status = useAppSelector((state) => state.notifications.status);
+  const items = useAppSelector((state) => state.notifications.items);
+  const unreadCount = useAppSelector((state) => state.notifications.unreadCount);
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<NotificationRow[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const box = useRef<HTMLDivElement | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch("/api/notifications", { cache: "no-store" });
-      if (!response.ok) return;
-      const data = await response.json();
-      setItems(data.notifications ?? []);
-      setUnreadCount(Number(data.unreadCount ?? 0));
-    } catch {
-      // Ignore transient network errors on passive bell refresh
-    }
-  }, []);
-
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (status === "idle") {
+      void dispatch(fetchNotifications());
+    }
+  }, [dispatch, status]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,15 +49,7 @@ export function NotificationBell() {
 
   async function markRead(payload: { id?: string; all?: boolean }) {
     try {
-      const response = await fetch("/api/notifications", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!response.ok) return;
-      const data = await response.json();
-      setItems(data.notifications ?? []);
-      setUnreadCount(Number(data.unreadCount ?? 0));
+      await dispatch(markNotificationsRead(payload));
     } catch {
       // Ignore
     }
@@ -81,7 +66,7 @@ export function NotificationBell() {
         onClick={() => {
           const next = !open;
           setOpen(next);
-          if (next) void load();
+          if (next) void dispatch(fetchNotifications());
         }}
         className="relative flex size-9 items-center justify-center rounded-full border border-border bg-background transition-colors hover:border-dixie focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >

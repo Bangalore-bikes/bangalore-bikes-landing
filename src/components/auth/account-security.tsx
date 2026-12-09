@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useAppDispatch } from "@/store/hooks";
+import { clearViewer } from "@/store/viewer-slice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +19,7 @@ export function AccountSecurity({
 }: {
   initialStatus: SecurityStatus;
 }) {
+  const dispatch = useAppDispatch();
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [code, setCode] = useState("");
@@ -53,6 +56,7 @@ export function AccountSecurity({
       setCode("");
       setSetup(null);
       setRecoveryCodes(data.recoveryCodes ?? []);
+      dispatch(clearViewer());
       setCompleted(true);
     } catch {
       setError("The connection dropped. Please try again.");

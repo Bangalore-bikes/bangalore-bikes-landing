@@ -53,6 +53,12 @@ export const workshopSubmissionSchema = z
       .max(2048)
       .refine(isSafeHttpsUrl, "Use an https Google Maps link")
       .optional(),
+    imageUrl: z
+      .string()
+      .trim()
+      .max(2048)
+      .refine(isSafeHttpsUrl, "Use an https image link")
+      .optional(),
   })
   .strict();
 
@@ -66,6 +72,7 @@ export type SubmittedWorkshopRow = {
   specialities: string[];
   summary: string;
   mapUrl: string | null;
+  imageUrl: string | null;
   status: "pending" | "published" | "rejected";
   createdAt: string;
   author: {
@@ -97,6 +104,7 @@ function toSubmittedRow(row: SqlResult["rows"][number]): SubmittedWorkshopRow {
     specialities: parseSpecialities(row.specialities),
     summary: String(row.summary),
     mapUrl: row.map_url ? String(row.map_url) : null,
+    imageUrl: row.image_url ? String(row.image_url) : null,
     status: String(row.status) as SubmittedWorkshopRow["status"],
     createdAt: String(row.created_at),
     author: {
@@ -130,6 +138,7 @@ export async function listPublishedSubmittedWorkshops(
       disclaimer:
         "Rider-submitted workshop — confirm hours, supported models and estimate directly before visiting.",
       mapUrl: item.mapUrl ?? undefined,
+      imageUrl: item.imageUrl ?? undefined,
     };
   });
 }
@@ -171,9 +180,9 @@ export async function submitWorkshop(
   const now = new Date().toISOString();
   await client.execute({
     sql: `INSERT INTO submitted_workshops (
-            id, slug, name, area, specialities, summary, map_url, author_id,
+            id, slug, name, area, specialities, summary, map_url, image_url, author_id,
             status, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       randomUUID(),
       slug,
@@ -182,6 +191,7 @@ export async function submitWorkshop(
       JSON.stringify(input.workshop.specialities),
       input.workshop.summary,
       input.workshop.mapUrl || null,
+      input.workshop.imageUrl || null,
       input.authorId,
       status,
       now,

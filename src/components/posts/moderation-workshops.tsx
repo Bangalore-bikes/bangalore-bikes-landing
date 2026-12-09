@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { CoverImage } from "@/components/posts/cover-image";
 import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
 import type { SubmittedWorkshopRow } from "@/lib/workshops/submissions";
@@ -84,19 +85,34 @@ export function ModerationWorkshops({
                 </Link>
               </div>
             </div>
-            <p className="text-sm leading-relaxed">{item.summary}</p>
-            {item.mapUrl && (
-              <p className="text-xs">
-                <a
-                  href={item.mapUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline underline-offset-4"
-                >
-                  Map link provided
-                </a>
-              </p>
-            )}
+            <div className={item.imageUrl ? "grid gap-4 sm:grid-cols-[180px_1fr] sm:items-start" : "space-y-2"}>
+              {item.imageUrl && (
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-border bg-muted">
+                  <CoverImage
+                    src={item.imageUrl}
+                    alt={item.name}
+                    width={540}
+                    height={405}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+              <div className="space-y-2">
+                <p className="text-sm leading-relaxed">{item.summary}</p>
+                {item.mapUrl && (
+                  <p className="text-xs">
+                    <a
+                      href={item.mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-4"
+                    >
+                      Map link provided
+                    </a>
+                  </p>
+                )}
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"

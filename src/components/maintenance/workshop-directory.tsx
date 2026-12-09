@@ -1,16 +1,28 @@
 "use client";
 
-import { ExternalLink, MapPin, MessageSquarePlus, Plus, Search, Star, Trash2 } from "lucide-react";
+import {
+  Camera,
+  ExternalLink,
+  MapPin,
+  MessageSquarePlus,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 
+import { ImageUrlField } from "@/components/media/image-url-field";
+import { CoverImage } from "@/components/posts/cover-image";
 import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { BengaluruArea, WorkshopEntry } from "@/data/workshops";
+import { useViewerState } from "@/hooks/use-viewer";
 import type { WorkshopReviewRow, WorkshopReviewSummary } from "@/lib/workshops/reviews";
 
 const AREAS: Array<"All" | BengaluruArea> = [
@@ -39,20 +51,34 @@ function WorkshopReviewsPanel({
   onSummaryChange: (summary: WorkshopReviewSummary) => void;
 }) {
   const endpoint = `/api/workshops/${workshopSlug}/reviews`;
+  const { status: viewerStatus, user: reduxViewer } = useViewerState();
   const [reviews, setReviews] = useState<WorkshopReviewRow[] | null>(null);
-  const [viewer, setViewer] = useState<{ id: string; role: string } | null>(null);
+  const [apiViewer, setApiViewer] = useState<{ id: string; role: string } | null>(null);
   const [enabled, setEnabled] = useState(true);
   const [rating, setRating] = useState(5);
   const [bikeModel, setBikeModel] = useState("");
   const [visitMonth, setVisitMonth] = useState("");
+  const [reviewImageUrl, setReviewImageUrl] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const viewer =
+    apiViewer ??
+    (reduxViewer
+      ? { id: reduxViewer.id ?? "", role: reduxViewer.role }
+      : null);
+
   const syncSummary = useCallback(
     (rows: WorkshopReviewRow[]) => {
+      const latestPhoto = rows.find((item) => item.imageUrl)?.imageUrl ?? null;
       if (rows.length === 0) {
-        onSummaryChange({ workshopSlug, count: 0, averageRating: 0 });
+        onSummaryChange({
+          workshopSlug,
+          count: 0,
+          averageRating: 0,
+          coverImageUrl: null,
+        });
         return;
       }
       const total = rows.reduce((sum, item) => sum + item.rating, 0);
@@ -60,6 +86,7 @@ function WorkshopReviewsPanel({
         workshopSlug,
         count: rows.length,
         averageRating: Math.round((total / rows.length) * 10) / 10,
+        coverImageUrl: latestPhoto,
       });
     },
     [onSummaryChange, workshopSlug],
@@ -73,7 +100,7 @@ function WorkshopReviewsPanel({
         if (!active) return;
         const rows = (data.reviews ?? []) as WorkshopReviewRow[];
         setReviews(rows);
-        setViewer(data.viewer ?? null);
+        setApiViewer(data.viewer ?? null);
         setEnabled(data.enabled !== false);
       })
       .catch(() => {
@@ -97,6 +124,7 @@ function WorkshopReviewsPanel({
           rating,
           bikeModel: bikeModel.trim() || undefined,
           visitMonth: visitMonth.trim() || undefined,
+          imageUrl: reviewImageUrl.trim() || undefined,
           body: body.trim(),
         }),
       });
@@ -111,6 +139,7 @@ function WorkshopReviewsPanel({
       setBody("");
       setBikeModel("");
       setVisitMonth("");
+      setReviewImageUrl("");
       setRating(5);
     } catch {
       setError("Network error while saving review. Try again.");
@@ -200,7 +229,20 @@ function WorkshopReviewsPanel({
                   </button>
                 )}
               </div>
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">{review.body}</p>
+              <div className={review.imageUrl ? "grid gap-3 sm:grid-cols-[160px_1fr] sm:items-start" : ""}>
+                {review.imageUrl && (
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-border bg-muted">
+                    <CoverImage
+                      src={review.imageUrl}
+                      alt={`${workshopName} review photo by ${review.author.displayName}`}
+                      width={480}
+                      height={360}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                )}
+                <p className="text-sm leading-relaxed whitespace-pre-wrap">{review.body}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -260,6 +302,17 @@ function WorkshopReviewsPanel({
               />
             </div>
 
+            <ImageUrlField
+              id={`review-image-${workshopSlug}`}
+              label="Garage or bike service photo URL (optional)"
+              value={reviewImageUrl}
+              onChange={setReviewImageUrl}
+              placeholder="https://… (photo of the bay, bike, or bill)"
+              pickerTitle="Choose a workshop or motorcycle photo"
+              defaultQuery="motorcycle workshop garage"
+              previewAspect="4/3"
+            />
+
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
@@ -270,7 +323,7 @@ function WorkshopReviewsPanel({
               {busy ? "Posting…" : "Post workshop review"}
             </Button>
           </form>
-        ) : (
+        ) : viewerStatus === "ready" && reviews !== null ? (
           <p className="text-sm text-muted-foreground">
             <Link
               href="/login?next=/maintenance/garages"
@@ -280,7 +333,7 @@ function WorkshopReviewsPanel({
             </Link>{" "}
             to share your workshop review or service experience.
           </p>
-        ))}
+        ) : null)}
     </div>
   );
 }
@@ -304,6 +357,7 @@ export function WorkshopDirectory({
   const [newArea, setNewArea] = useState<BengaluruArea>("South / JP Nagar & Jayanagar");
   const [newSpecs, setNewSpecs] = useState("General Service, Multi-brand");
   const [newMap, setNewMap] = useState("");
+  const [newImage, setNewImage] = useState("");
   const [newSummary, setNewSummary] = useState("");
   const [suggestBusy, setSuggestBusy] = useState(false);
   const [suggestMsg, setSuggestMsg] = useState("");
@@ -329,6 +383,7 @@ export function WorkshopDirectory({
           specialities,
           summary: newSummary.trim(),
           mapUrl: newMap.trim() || undefined,
+          imageUrl: newImage.trim() || undefined,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -342,6 +397,7 @@ export function WorkshopDirectory({
       }
       setNewName("");
       setNewMap("");
+      setNewImage("");
       setNewSummary("");
       setSuggestMsg(
         data.status === "published"
@@ -498,6 +554,16 @@ export function WorkshopDirectory({
               />
             </div>
           </div>
+          <ImageUrlField
+            id="suggest-image"
+            label="Workshop photo URL (optional)"
+            value={newImage}
+            onChange={setNewImage}
+            placeholder="https://… (storefront, service bay, or link from public photos)"
+            pickerTitle="Choose a workshop photo"
+            defaultQuery="motorcycle mechanic garage"
+            previewAspect="4/3"
+          />
           <div className="space-y-1.5">
             <Label htmlFor="suggest-summary">Your service experience</Label>
             <Textarea
@@ -535,93 +601,131 @@ export function WorkshopDirectory({
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {visible.map((workshop) => {
             const summary = summaries[workshop.slug];
             const isOpen = openSlug === workshop.slug;
+            const photoUrl = workshop.imageUrl ?? summary?.coverImageUrl ?? null;
             return (
               <article
                 key={workshop.slug}
-                className="rounded-xl border border-border bg-card p-5 sm:p-6"
+                className="overflow-hidden rounded-xl border border-border bg-card p-5 sm:p-6"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <h3 className="text-2xl font-semibold tracking-tight">{workshop.name}</h3>
-                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-3.5" aria-hidden="true" />
-                        {workshop.area}
-                      </span>
-                      <span>· {workshop.attribution}</span>
-                    </p>
-                  </div>
-
-                  <div className="text-sm font-medium tabular-nums">
-                    {summary && summary.count > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1">
-                        <Star className="size-3.5 fill-dixie text-dixie" aria-hidden="true" />
-                        {summary.averageRating}/5 ({summary.count}{" "}
-                        {summary.count === 1 ? "review" : "reviews"})
-                      </span>
+                <div className="grid gap-5 md:grid-cols-[240px_1fr] lg:grid-cols-[270px_1fr] md:items-start">
+                  <div className="overflow-hidden rounded-lg border border-border bg-muted">
+                    {photoUrl ? (
+                      <div className="aspect-[4/3] w-full">
+                        <CoverImage
+                          src={photoUrl}
+                          alt={`${workshop.name} motorcycle workshop in ${workshop.area}`}
+                          width={720}
+                          height={540}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
                     ) : (
-                      <span className="text-xs text-muted-foreground">No rider reviews yet</span>
+                      <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-charcoal-800 via-charcoal-900 to-charcoal-950 p-4 text-center text-white/85">
+                        <Camera className="size-6 text-dixie" aria-hidden="true" />
+                        <div className="space-y-0.5">
+                          <p className="text-xs font-medium text-white">No workshop photo yet</p>
+                          <p className="text-[11px] text-white/65">
+                            Add a photo URL via a review below
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="h-8 text-xs"
+                          onClick={() => setOpenSlug(workshop.slug)}
+                        >
+                          Add photo URL
+                        </Button>
+                      </div>
                     )}
                   </div>
-                </div>
 
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {workshop.specialities.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-md border border-border px-2.5 py-0.5 text-xs text-muted-foreground"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <h3 className="text-2xl font-semibold tracking-tight">{workshop.name}</h3>
+                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="size-3.5" aria-hidden="true" />
+                            {workshop.area}
+                          </span>
+                          <span>· {workshop.attribution}</span>
+                        </p>
+                      </div>
 
-                <p className="mt-4 leading-relaxed">{workshop.summary}</p>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  {workshop.disclaimer}
-                </p>
+                      <div className="text-sm font-medium tabular-nums">
+                        {summary && summary.count > 0 ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1">
+                            <Star className="size-3.5 fill-dixie text-dixie" aria-hidden="true" />
+                            {summary.averageRating}/5 ({summary.count}{" "}
+                            {summary.count === 1 ? "review" : "reviews"})
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">No rider reviews yet</span>
+                        )}
+                      </div>
+                    </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-10 gap-2"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenSlug(isOpen ? null : workshop.slug)}
-                  >
-                    <MessageSquarePlus className="size-4" aria-hidden="true" />
-                    <span>
-                      {isOpen ? "Hide reviews" : "Reviews & share experience"}
-                    </span>
-                  </Button>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {workshop.specialities.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-md border border-border px-2.5 py-0.5 text-xs text-muted-foreground"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
 
-                  {workshop.mapUrl && (
-                    <a
-                      href={workshop.mapUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-10 items-center gap-1 underline underline-offset-4"
-                    >
-                      <span>Map linked by the author</span>
-                      <ExternalLink className="size-3.5" aria-hidden="true" />
-                    </a>
-                  )}
+                    <p className="mt-4 leading-relaxed">{workshop.summary}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                      {workshop.disclaimer}
+                    </p>
 
-                  {workshop.sourceUrl && (
-                    <a
-                      href={workshop.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-10 items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"
-                    >
-                      <span>{workshop.sourceLabel ?? "Original discussion"}</span>
-                      <ExternalLink className="size-3.5" aria-hidden="true" />
-                    </a>
-                  )}
+                    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-10 gap-2"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenSlug(isOpen ? null : workshop.slug)}
+                      >
+                        <MessageSquarePlus className="size-4" aria-hidden="true" />
+                        <span>
+                          {isOpen ? "Hide reviews" : "Reviews & share experience"}
+                        </span>
+                      </Button>
+
+                      {workshop.mapUrl && (
+                        <a
+                          href={workshop.mapUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-10 items-center gap-1 underline underline-offset-4"
+                        >
+                          <span>Map linked by the author</span>
+                          <ExternalLink className="size-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+
+                      {workshop.sourceUrl && (
+                        <a
+                          href={workshop.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-10 items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                        >
+                          <span>{workshop.sourceLabel ?? "Original discussion"}</span>
+                          <ExternalLink className="size-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 {isOpen && (

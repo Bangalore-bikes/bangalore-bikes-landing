@@ -333,9 +333,10 @@ export async function resolveCoverImage(
  */
 export async function resolveCoverImageField(
   body: Record<string, unknown>,
-  options: { fetchImpl?: ResolverFetch } = {},
+  options: { fetchImpl?: ResolverFetch; field?: string } = {},
 ): Promise<{ body: Record<string, unknown>; warning: string | null }> {
-  const raw = body.coverImageUrl;
+  const field = options.field ?? "coverImageUrl";
+  const raw = body[field];
   if (typeof raw !== "string" || raw.trim() === "") {
     return { body, warning: null };
   }
@@ -343,7 +344,7 @@ export async function resolveCoverImageField(
     return {
       body: {
         ...body,
-        coverImageUrl: await resolveCoverImage(raw, options),
+        [field]: await resolveCoverImage(raw, options),
       },
       warning: null,
     };

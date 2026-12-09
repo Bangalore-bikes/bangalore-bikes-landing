@@ -2,10 +2,12 @@
 
 import { CheckCheck } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useAppDispatch, useAppSelector } from "@/hooks/use-viewer";
 import type { NotificationRow } from "@/lib/notifications";
+import { hydrateNotifications, markNotificationsRead } from "@/store/notifications-slice";
 
 function when(iso: string): string {
   return new Intl.DateTimeFormat("en-IN", {
@@ -25,22 +27,25 @@ export function NotificationsInbox({
   initialItems: NotificationRow[];
   initialUnread: number;
 }) {
-  const [items, setItems] = useState(initialItems);
-  const [unreadCount, setUnreadCount] = useState(initialUnread);
+  const dispatch = useAppDispatch();
+  const storeItems = useAppSelector((state) => state.notifications.items);
+  const storeStatus = useAppSelector((state) => state.notifications.status);
+  const storeUnread = useAppSelector((state) => state.notifications.unreadCount);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    dispatch(
+      hydrateNotifications({ items: initialItems, unreadCount: initialUnread }),
+    );
+  }, [dispatch, initialItems, initialUnread]);
+
+  const items = storeStatus === "ready" ? storeItems : initialItems;
+  const unreadCount = storeStatus === "ready" ? storeUnread : initialUnread;
 
   async function markRead(payload: { id?: string; all?: boolean }) {
     setBusy(true);
     try {
-      const response = await fetch("/api/notifications", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!response.ok) return;
-      const data = await response.json();
-      setItems(data.notifications ?? []);
-      setUnreadCount(Number(data.unreadCount ?? 0));
+      await dispatch(markNotificationsRead(payload));
     } finally {
       setBusy(false);
     }

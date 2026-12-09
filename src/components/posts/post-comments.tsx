@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { Avatar } from "@/components/user/avatar";
+import { useViewerState } from "@/hooks/use-viewer";
 
 type Comment = {
   id: string;
@@ -32,18 +33,25 @@ function when(iso: string): string {
 
 export function PostComments({ postId, slug }: { postId: string; slug: string }) {
   const endpoint = `/api/posts/${postId}/comments`;
+  const { status: viewerStatus, user: reduxViewer } = useViewerState();
   const [comments, setComments] = useState<Comment[] | null>(null);
-  const [viewer, setViewer] = useState<Viewer>(null);
+  const [apiViewer, setApiViewer] = useState<Viewer>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const viewer: Viewer =
+    apiViewer ??
+    (reduxViewer
+      ? { id: reduxViewer.id ?? "", role: reduxViewer.role }
+      : null);
 
   const load = useCallback(async () => {
     try {
       const response = await fetch(endpoint, { cache: "no-store" });
       const data = await response.json();
       setComments(data.comments ?? []);
-      setViewer(data.viewer ?? null);
+      setApiViewer(data.viewer ?? null);
     } catch {
       setComments([]);
     }
@@ -172,7 +180,7 @@ export function PostComments({ postId, slug }: { postId: string; slug: string })
             </p>
           )}
         </form>
-      ) : (
+      ) : viewerStatus === "ready" && comments !== null ? (
         <p className="mt-8 rounded-xl border border-dashed border-border p-5 text-muted-foreground">
           <Link
             className="font-medium text-foreground underline underline-offset-4"
@@ -186,7 +194,7 @@ export function PostComments({ postId, slug }: { postId: string; slug: string })
           </Link>{" "}
           to comment.
         </p>
-      )}
+      ) : null}
     </section>
   );
 }

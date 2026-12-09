@@ -59,6 +59,7 @@ export const rideSchema = z
       );
     }, "Link to the original r/BangaloreBikes discussion"),
     directionsUrl: httpsUrl.optional(),
+    imageUrl: httpsUrl.optional(),
     updatedAt: timestamp,
     confirmed: z.literal(true),
     status: z.enum(["scheduled", "cancelled"]),

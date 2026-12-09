@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/guards";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
+import { resolveCoverImageField } from "@/lib/posts/cover-image";
 import { createRateLimiter } from "@/lib/rate-limit";
 import {
   communityRideInputSchema,
@@ -38,7 +39,8 @@ export async function POST(request: Request) {
   const body = await readJson(request);
   if (!body) return jsonError(400, "Send a JSON object");
 
-  const parsed = communityRideInputSchema.safeParse(body);
+  const resolved = await resolveCoverImageField(body, { field: "imageUrl" });
+  const parsed = communityRideInputSchema.safeParse(resolved.body);
   if (!parsed.success) {
     return jsonError(400, parsed.error.issues[0]?.message ?? "Check the highlighted fields");
   }

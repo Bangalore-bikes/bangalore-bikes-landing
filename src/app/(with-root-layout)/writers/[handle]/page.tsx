@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CoverImage } from "@/components/posts/cover-image";
 import { PostCard } from "@/components/posts/post-card";
 import { Avatar } from "@/components/user/avatar";
 import { ProfileOwnerLink } from "@/components/user/profile-owner-link";
@@ -136,6 +137,24 @@ export default async function WriterPage({ params }: Props) {
             <ProfileOwnerLink handle={user.handle} />
           </div>
         </div>
+        {user.bikeImageUrl && (
+          <div className="mt-6 overflow-hidden rounded-xl border border-border bg-muted">
+            <div className="aspect-[21/9] w-full">
+              <CoverImage
+                src={user.bikeImageUrl}
+                alt={
+                  user.bikeFlair
+                    ? `${user.displayName}'s ${user.bikeFlair}`
+                    : `${user.displayName}'s motorcycle`
+                }
+                width={1200}
+                height={514}
+                priority
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
+        )}
         {topics.length > 0 && (
           <div className="mt-6 flex flex-wrap items-center gap-2 border-t pt-4">
             <span className="text-xs uppercase tracking-wider text-muted-foreground">

@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useViewerState } from "@/hooks/use-viewer";
 
 export function PostReactions({ postId, slug }: { postId: string; slug: string }) {
   const endpoint = `/api/posts/${postId}/reactions`;
+  const { status: viewerStatus, user: viewer } = useViewerState();
   const [usefulCount, setUsefulCount] = useState(0);
   const [viewerUseful, setViewerUseful] = useState(false);
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [apiSignedIn, setApiSignedIn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -21,13 +24,19 @@ export function PostReactions({ postId, slug }: { postId: string; slug: string }
         if (!active) return;
         setUsefulCount(Number(data.usefulCount ?? 0));
         setViewerUseful(Boolean(data.viewerUseful));
-        setSignedIn(Boolean(data.signedIn));
+        setApiSignedIn(Boolean(data.signedIn));
+        setLoaded(true);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setLoaded(true);
+      });
     return () => {
       active = false;
     };
   }, [endpoint]);
+
+  const signedIn =
+    viewerStatus === "ready" ? Boolean(viewer) : apiSignedIn === true;
 
   async function toggle() {
     setBusy(true);
@@ -49,7 +58,7 @@ export function PostReactions({ postId, slug }: { postId: string; slug: string }
           type="button"
           size="sm"
           variant={viewerUseful ? "secondary" : "outline"}
-          disabled={busy}
+          disabled={busy || !loaded}
           aria-pressed={viewerUseful}
           onClick={() => void toggle()}
           className="h-10 gap-2"
@@ -68,7 +77,7 @@ export function PostReactions({ postId, slug }: { postId: string; slug: string }
               {usefulCount} {usefulCount === 1 ? "rider found" : "riders found"} this useful
             </span>
           )}
-          {signedIn === false && (
+          {viewerStatus === "ready" && viewer === null && apiSignedIn !== true && (
             <Link
               href={`/login?next=${encodeURIComponent(`/posts/${slug}`)}`}
               className="underline underline-offset-4 hover:text-foreground"

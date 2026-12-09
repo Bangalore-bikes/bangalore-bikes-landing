@@ -48,6 +48,7 @@ export const communityRideInputSchema = z
     pace: z.string().trim().min(3, "Describe the riding pace").max(200),
     directionsUrl: optionalHttpsUrl,
     discussionUrl: optionalHttpsUrl,
+    imageUrl: optionalHttpsUrl,
   })
   .strict()
   .superRefine((ride, ctx) => {
@@ -121,6 +122,7 @@ function toMergedCommunityRide(row: SqlResult["rows"][number]): MergedRide {
     experience: String(row.pace),
     redditUrl: discussionUrl ?? "https://www.reddit.com/r/bangalorebikes/",
     directionsUrl: row.directions_url ? String(row.directions_url) : undefined,
+    imageUrl: row.image_url ? String(row.image_url) : undefined,
     updatedAt: String(row.updated_at),
     confirmed: true,
     status: String(row.status) as "scheduled" | "cancelled",
@@ -168,8 +170,8 @@ export async function createCommunityRide(
     sql: `INSERT INTO community_rides (
             id, slug, title, description, starts_at, ends_at, meeting_point,
             destination, distance_km, pace, directions_url, discussion_url,
-            author_id, status, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?)`,
+            image_url, author_id, status, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?)`,
     args: [
       id,
       slug,
@@ -183,6 +185,7 @@ export async function createCommunityRide(
       input.ride.pace,
       input.ride.directionsUrl || null,
       input.ride.discussionUrl || null,
+      input.ride.imageUrl || null,
       input.authorId,
       now,
       now,

@@ -1,4 +1,5 @@
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { StoreProvider } from "@/components/providers/store-provider";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import "blobatar/motion.css";
@@ -70,30 +71,32 @@ export default function RootLayout({
               __html: jsonLdScript([organizationJsonLd(), websiteJsonLd()]),
             }}
           />
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <div className="min-h-svh flex flex-col">
-              <a
-                href="#main-content"
-                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-3 focus:text-foreground focus:underline"
-              >
-                Skip to content
-              </a>
-              <Navbar />
-              <div
-                id="main-content"
-                tabIndex={-1}
-                className="mx-auto mt-16 flex w-full max-w-7xl grow flex-col px-4 sm:px-8 scroll-mt-20"
-              >
-                {children}
+          <StoreProvider>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+              disableTransitionOnChange
+            >
+              <div className="min-h-svh flex flex-col">
+                <a
+                  href="#main-content"
+                  className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-3 focus:text-foreground focus:underline"
+                >
+                  Skip to content
+                </a>
+                <Navbar />
+                <div
+                  id="main-content"
+                  tabIndex={-1}
+                  className="mx-auto mt-16 flex w-full max-w-7xl grow flex-col px-4 sm:px-8 scroll-mt-20"
+                >
+                  {children}
+                </div>
+                <Footer />
               </div>
-              <Footer />
-            </div>
-          </ThemeProvider>
+            </ThemeProvider>
+          </StoreProvider>
           <Analytics />
         </body>
       </html>

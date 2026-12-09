@@ -53,6 +53,7 @@ export default async function ProfileSettingsPage() {
             bikeFlair: user.bikeFlair,
             ridingArea: user.ridingArea,
             avatarUrl: user.avatarUrl,
+            bikeImageUrl: user.bikeImageUrl,
           }}
         />
       </div>
