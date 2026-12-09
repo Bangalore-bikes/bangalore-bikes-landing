@@ -1,4 +1,5 @@
 import type { Preview } from "@storybook/react";
+import { StoreProvider } from "../src/components/providers/store-provider";
 import "../src/app/globals.css";
 
 const preview: Preview = {
@@ -15,11 +16,13 @@ const preview: Preview = {
   initialGlobals: { theme: "light" },
   decorators: [
     (Story, context) => (
-      <div className={context.globals.theme === "dark" ? "dark" : ""}>
-        <div className="min-h-screen bg-background p-6 text-foreground">
-          <Story />
+      <StoreProvider initialViewer={null}>
+        <div className={context.globals.theme === "dark" ? "dark" : ""}>
+          <div className="min-h-screen bg-background p-6 text-foreground">
+            <Story />
+          </div>
         </div>
-      </div>
+      </StoreProvider>
     ),
   ],
   parameters: {

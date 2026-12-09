@@ -8,31 +8,33 @@ const timestamp = z
     (value) => Number.isFinite(Date.parse(value)),
     "Use a valid ISO timestamp",
   );
+const httpsUrl = z
+  .string()
+  .refine(
+    (value) =>
+      [...value].every(
+        (char) => char.charCodeAt(0) > 32 && char.charCodeAt(0) !== 127,
+      ),
+    "URLs must not contain whitespace or control characters",
+  )
+  .pipe(z.string().url())
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return (
+        url.protocol === "https:" &&
+        !url.username &&
+        !url.password
+      );
+    } catch {
+      return false;
+    }
+  }, "Use an HTTPS URL without credentials");
+
 const source = z
   .object({
     label: text.max(180),
-    url: z
-      .string()
-      .refine(
-        (value) =>
-          [...value].every(
-            (char) => char.charCodeAt(0) > 32 && char.charCodeAt(0) !== 127,
-          ),
-        "URLs must not contain whitespace or control characters",
-      )
-      .pipe(z.string().url())
-      .refine((value) => {
-        try {
-          const url = new URL(value);
-          return (
-            url.protocol === "https:" &&
-            !url.username &&
-            !url.password
-          );
-        } catch {
-          return false;
-        }
-      }, "Use an HTTPS source link without credentials"),
+    url: httpsUrl,
   })
   .strict();
 
@@ -41,6 +43,14 @@ const block = z.discriminatedUnion("type", [
   z.object({ type: z.literal("heading"), text: text.max(200) }).strict(),
   z
     .object({ type: z.literal("list"), items: z.array(text).min(1).max(50) })
+    .strict(),
+  z
+    .object({
+      type: z.literal("image"),
+      url: httpsUrl,
+      alt: text.max(240),
+      caption: text.max(300).optional(),
+    })
     .strict(),
 ]);
 
@@ -54,6 +64,8 @@ export const articleSchema = z
     title: text.max(180),
     summary: text.max(600),
     author: text.max(180),
+    imageUrl: httpsUrl.optional(),
+    imageAlt: text.max(240).optional(),
     status: z.enum(["draft", "published"]),
     permissionConfirmed: z.boolean(),
     publishedAt: timestamp.optional(),

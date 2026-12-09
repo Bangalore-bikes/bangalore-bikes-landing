@@ -7,9 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import { NotificationBell } from "@/components/common/notification-bell";
 import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
-import { useViewer, type Viewer } from "@/hooks/use-viewer";
+import { useAppDispatch, useViewer, type Viewer } from "@/hooks/use-viewer";
+import { clearViewer } from "@/store/viewer-slice";
 
-async function logOut() {
+async function logOut(dispatch: ReturnType<typeof useAppDispatch>) {
+  dispatch(clearViewer());
   try {
     await fetch("/api/account/logout", {
       method: "POST",
@@ -40,6 +42,7 @@ function links(viewer: NonNullable<Viewer>) {
 
 export function AccountMenu() {
   const viewer = useViewer();
+  const dispatch = useAppDispatch();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement | null>(null);
 
@@ -131,7 +134,7 @@ export function AccountMenu() {
           <button
             type="button"
             role="menuitem"
-            onClick={() => void logOut()}
+            onClick={() => void logOut(dispatch)}
             className="mt-1 block w-full rounded-md border-t border-border px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
           >
             Log out
@@ -146,6 +149,7 @@ export function AccountMenu() {
 /** Stacked version for the mobile sheet. */
 export function AccountLinks() {
   const viewer = useViewer();
+  const dispatch = useAppDispatch();
   if (viewer === undefined) return null;
   if (!viewer) {
     return (
@@ -180,7 +184,7 @@ export function AccountLinks() {
           <Link href={item.href}>{item.label}</Link>
         </Button>
       ))}
-      <Button variant="ghost" onClick={() => void logOut()}>
+      <Button variant="ghost" onClick={() => void logOut(dispatch)}>
         Log out
       </Button>
     </>

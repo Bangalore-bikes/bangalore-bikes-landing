@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CoverImage } from "@/components/posts/cover-image";
 import type { Ride } from "@/lib/rideSchema";
 import { formatRideDate, rideState } from "@/lib/rides";
 import { Button } from "@/components/ui/button";
@@ -117,28 +118,41 @@ export function RideDirectory({
                   <li key={ride.slug}>
                     <Link
                       href={"/rides/" + ride.slug}
-                      className="lift group flex h-full gap-4 rounded-xl border border-border bg-card p-5"
+                      className="lift group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="flex size-16 shrink-0 flex-col items-center justify-center rounded-lg bg-dixie text-black"
-                      >
-                        <span className="text-2xl font-bold leading-none">{day}</span>
-                        <span className="mt-1 text-xs font-medium uppercase">{month}</span>
-                      </span>
-                      <span className="min-w-0 space-y-1">
-                        <span className="block text-lg font-semibold leading-snug underline-offset-4 group-hover:underline">
-                          {ride.title}
+                      {ride.imageUrl && (
+                        <div className="aspect-[16/9] w-full overflow-hidden bg-muted">
+                          <CoverImage
+                            src={ride.imageUrl}
+                            alt={`${ride.title} — ride to ${ride.destination}`}
+                            width={960}
+                            height={540}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                          />
+                        </div>
+                      )}
+                      <span className="flex flex-1 gap-4 p-5">
+                        <span
+                          aria-hidden="true"
+                          className="flex size-16 shrink-0 flex-col items-center justify-center rounded-lg bg-dixie text-black"
+                        >
+                          <span className="text-2xl font-bold leading-none">{day}</span>
+                          <span className="mt-1 text-xs font-medium uppercase">{month}</span>
                         </span>
-                        <span className="block text-sm">{formatRideDate(ride.startsAt)}</span>
-                        <span className="block text-sm text-muted-foreground">
-                          {ride.meetingPoint} to {ride.destination} · {ride.distanceKm} km
-                        </span>
-                        {ride.status === "cancelled" && (
-                          <span className="block text-sm">
-                            Cancelled: {ride.cancellationReason}
+                        <span className="min-w-0 space-y-1">
+                          <span className="block text-lg font-semibold leading-snug underline-offset-4 group-hover:underline">
+                            {ride.title}
                           </span>
-                        )}
+                          <span className="block text-sm">{formatRideDate(ride.startsAt)}</span>
+                          <span className="block text-sm text-muted-foreground">
+                            {ride.meetingPoint} to {ride.destination} · {ride.distanceKm} km
+                          </span>
+                          {ride.status === "cancelled" && (
+                            <span className="block text-sm">
+                              Cancelled: {ride.cancellationReason}
+                            </span>
+                          )}
+                        </span>
                       </span>
                     </Link>
                   </li>

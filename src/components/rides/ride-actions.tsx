@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useViewerState } from "@/hooks/use-viewer";
 import type { MergedRide, RideRsvpRow } from "@/lib/rides/community";
 import { formatRideDate } from "@/lib/rides";
 
@@ -20,8 +21,9 @@ export function RideActions({
 }) {
   const router = useRouter();
   const endpoint = `/api/rides/${ride.slug}/rsvp`;
+  const { status: viewerStatus, user: reduxViewer } = useViewerState();
   const [rsvps, setRsvps] = useState<RideRsvpRow[] | null>(null);
-  const [viewer, setViewer] = useState<{
+  const [apiViewer, setApiViewer] = useState<{
     id: string;
     bikeFlair: string | null;
     role: string;
@@ -32,6 +34,16 @@ export function RideActions({
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const viewer =
+    apiViewer ??
+    (reduxViewer
+      ? {
+          id: reduxViewer.id ?? "",
+          bikeFlair: reduxViewer.bikeFlair ?? null,
+          role: reduxViewer.role,
+        }
+      : null);
+
   useEffect(() => {
     let active = true;
     fetch(endpoint, { cache: "no-store" })
@@ -39,7 +51,7 @@ export function RideActions({
       .then((data) => {
         if (!active) return;
         setRsvps(data.rsvps ?? []);
-        setViewer(data.viewer ?? null);
+        setApiViewer(data.viewer ?? null);
         setEnabled(data.enabled !== false);
         const existing = (data.rsvps as RideRsvpRow[] | undefined)?.find(
           (item) => item.userId === data.viewer?.id,
@@ -240,7 +252,7 @@ export function RideActions({
                   )}
                 </div>
               </div>
-            ) : (
+            ) : viewerStatus === "ready" && rsvps !== null ? (
               <p className="text-sm text-muted-foreground">
                 <Link
                   href={`/login?next=${encodeURIComponent(`/rides/${ride.slug}`)}`}
@@ -250,7 +262,7 @@ export function RideActions({
                 </Link>{" "}
                 to RSVP so organizers know the headcount, or coordinate directly in WhatsApp.
               </p>
-            ))}
+            ) : null)}
 
           {error && (
             <p role="alert" className="text-sm text-destructive">

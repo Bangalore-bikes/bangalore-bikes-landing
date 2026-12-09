@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { ImageUrlField } from "@/components/media/image-url-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +28,7 @@ export function RideForm() {
   const [pace, setPace] = useState("Cruising 80–90 km/h · all bikes welcome");
   const [directionsUrl, setDirectionsUrl] = useState("");
   const [discussionUrl, setDiscussionUrl] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export function RideForm() {
           pace,
           directionsUrl: directionsUrl.trim() || undefined,
           discussionUrl: discussionUrl.trim() || undefined,
+          imageUrl: imageUrl.trim() || undefined,
           description,
         }),
       });
@@ -183,6 +186,17 @@ export function RideForm() {
           />
         </div>
       </div>
+
+      <ImageUrlField
+        id="ride-image"
+        label="Route or bike photo URL (optional)"
+        value={imageUrl}
+        onChange={setImageUrl}
+        placeholder="https://… (scenic road, meetup spot, or motorcycle photo)"
+        pickerTitle="Choose a ride cover photo"
+        defaultQuery="motorcycle mountain road"
+        previewAspect="16/9"
+      />
 
       <div className="space-y-2">
         <Label htmlFor="ride-desc">Plan, stops &amp; gear requirements</Label>

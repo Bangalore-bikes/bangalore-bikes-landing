@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 
+import { articleSchema } from "../src/lib/articleSchema.ts";
 import { normalizeProfileInput, profileInputSchema } from "../src/lib/auth/profile.ts";
 import {
   createSession,
@@ -205,6 +206,7 @@ test("community rides support creation, RSVP updates, cancellation, and cleanup"
     pace: "Cruising 80-90 km/h",
     directionsUrl: "https://maps.app.goo.gl/example",
     discussionUrl: "https://chat.whatsapp.com/exampleInvite",
+    imageUrl: "https://images.example.test/dd-hills.jpg",
     description: "Meet at 5:30 AM sharp, full riding gear mandatory, breakfast stop on return.",
   });
   assert.equal(valid.success, true);
@@ -215,6 +217,7 @@ test("community rides support creation, RSVP updates, cancellation, and cleanup"
   });
   assert.equal(created.source, "community");
   assert.equal(created.status, "scheduled");
+  assert.equal(created.imageUrl, "https://images.example.test/dd-hills.jpg");
 
   const list = await listCommunityRides(client);
   assert.equal(list.length, 1);
@@ -264,6 +267,7 @@ test("submitted workshops go through moderation when untrusted and auto-publish 
     specialities: ["General Service", "KTM"],
     summary: "Replaced fork seals and bled front brake cleanly on Duke 390.",
     mapUrl: "https://maps.app.goo.gl/apexExample",
+    imageUrl: "https://images.example.test/apex-garage.jpg",
   });
   assert.equal(valid.success, true);
 
@@ -279,11 +283,13 @@ test("submitted workshops go through moderation when untrusted and auto-publish 
   const queue = await listPendingWorkshops(client);
   assert.equal(queue.length, 1);
   assert.equal(queue[0].name, "Apex Moto HSR");
+  assert.equal(queue[0].imageUrl, "https://images.example.test/apex-garage.jpg");
 
   await moderateWorkshop(client, { id: queue[0].id, action: "approve" });
   const published = await listPublishedSubmittedWorkshops(client);
   assert.equal(published.length, 1);
   assert.equal(published[0].attribution, "Submitted by @sub-rider");
+  assert.equal(published[0].imageUrl, "https://images.example.test/apex-garage.jpg");
 });
 
 test("post reactions toggle useful count and moderation user controls enforce guards and revoke sessions", async (t) => {
@@ -465,4 +471,40 @@ test("team role assignment protects ADMIN_EMAILS owners and notifications track 
   });
   await markAllNotificationsRead(client, helper.id);
   assert.equal((await listNotifications(client, helper.id)).unreadCount, 0);
+
+  await addWorkshopReview(client, {
+    workshopSlug: "pfb-customs",
+    authorId: helper.id,
+    review: {
+      rating: 5,
+      body: "Clean workshop floor and transparent billing with fork oil change.",
+      imageUrl: "https://images.example.test/pfb-bay.jpg",
+    },
+  });
+  const summaries = await listWorkshopSummaries(client);
+  assert.equal(summaries["pfb-customs"]?.coverImageUrl, "https://images.example.test/pfb-bay.jpg");
+
+  const parsedArticle = articleSchema.safeParse({
+    slug: "western-ghats-loop",
+    title: "Monsoon Ride Across Agumbe",
+    summary: "Wet grip and gear prep for Bengaluru riders.",
+    author: "Test Writer",
+    imageUrl: "https://images.example.test/agumbe-cover.jpg",
+    imageAlt: "Winding ghat road in rain",
+    status: "published",
+    permissionConfirmed: true,
+    publishedAt: "2026-11-01T06:00:00+05:30",
+    updatedAt: "2026-11-01T06:00:00+05:30",
+    blocks: [
+      { type: "paragraph", text: "Start early from Nelamangala." },
+      {
+        type: "image",
+        url: "https://images.example.test/agumbe-hairpin.jpg",
+        alt: "Hairpin turn view",
+        caption: "Sunset point before fog rolls in.",
+      },
+    ],
+    sources: [],
+  });
+  assert.equal(parsedArticle.success, true);
 });

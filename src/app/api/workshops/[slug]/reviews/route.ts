@@ -4,6 +4,7 @@ import { workshopBySlug } from "@/data/workshops";
 import { requireUser, resolveUser } from "@/lib/auth/guards";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
+import { resolveCoverImageField } from "@/lib/posts/cover-image";
 import { createRateLimiter } from "@/lib/rate-limit";
 import {
   addWorkshopReview,
@@ -78,7 +79,8 @@ export async function POST(request: Request, context: Context) {
   const body = await readJson(request);
   if (!body) return jsonError(400, "Send a JSON object");
 
-  const parsed = workshopReviewInputSchema.safeParse(body);
+  const resolved = await resolveCoverImageField(body, { field: "imageUrl" });
+  const parsed = workshopReviewInputSchema.safeParse(resolved.body);
   if (!parsed.success) {
     return jsonError(400, parsed.error.issues[0]?.message ?? "Check your review fields");
   }

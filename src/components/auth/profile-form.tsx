@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ImagePicker, type PickedImage } from "@/components/media/image-picker";
+import { ImageUrlField } from "@/components/media/image-url-field";
 import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useAppDispatch } from "@/hooks/use-viewer";
 import { VIEWER_UPDATED } from "@/lib/viewer-events";
+import { refreshViewer } from "@/store/viewer-slice";
 
 type ProfileUser = {
   handle: string;
@@ -19,6 +22,7 @@ type ProfileUser = {
   bikeFlair: string | null;
   ridingArea: string | null;
   avatarUrl: string | null;
+  bikeImageUrl: string | null;
 };
 
 type ApiBody = {
@@ -29,11 +33,13 @@ type ApiBody = {
 
 export function ProfileForm({ user }: { user: ProfileUser }) {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const [displayName, setDisplayName] = useState(user.displayName);
   const [bio, setBio] = useState(user.bio ?? "");
   const [bikeFlair, setBikeFlair] = useState(user.bikeFlair ?? "");
   const [ridingArea, setRidingArea] = useState(user.ridingArea ?? "");
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? "");
+  const [bikeImageUrl, setBikeImageUrl] = useState(user.bikeImageUrl ?? "");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -53,6 +59,9 @@ export function ProfileForm({ user }: { user: ProfileUser }) {
           bikeFlair,
           ridingArea,
           ...(avatarUrl.trim() ? { avatarUrl: avatarUrl.trim() } : { avatarUrl: "" }),
+          ...(bikeImageUrl.trim()
+            ? { bikeImageUrl: bikeImageUrl.trim() }
+            : { bikeImageUrl: "" }),
         }),
       });
       const data = (await response.json().catch(() => ({}))) as ApiBody;
@@ -65,7 +74,9 @@ export function ProfileForm({ user }: { user: ProfileUser }) {
       setBikeFlair(data.user.bikeFlair ?? "");
       setRidingArea(data.user.ridingArea ?? "");
       setAvatarUrl(data.user.avatarUrl ?? "");
+      setBikeImageUrl(data.user.bikeImageUrl ?? "");
       setStatus("Saved");
+      void dispatch(refreshViewer());
       window.dispatchEvent(new Event(VIEWER_UPDATED));
       router.refresh();
     } catch {
@@ -175,6 +186,17 @@ export function ProfileForm({ user }: { user: ProfileUser }) {
             />
           </div>
         </div>
+
+        <ImageUrlField
+          id="bikeImageUrl"
+          label="Bike or garage photo URL (optional)"
+          value={bikeImageUrl}
+          onChange={setBikeImageUrl}
+          placeholder="https://… (show your motorcycle or home garage on your public profile)"
+          pickerTitle="Choose a motorcycle photo"
+          defaultQuery="motorcycle parked"
+          previewAspect="16/9"
+        />
 
         <div className="space-y-2">
           <div className="flex items-baseline justify-between">

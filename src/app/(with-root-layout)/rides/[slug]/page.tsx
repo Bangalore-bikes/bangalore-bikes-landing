@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CoverImage } from "@/components/posts/cover-image";
 import { RideActions } from "@/components/rides/ride-actions";
 import { RideAvailability } from "@/components/rides/ride-directory";
 import { Avatar } from "@/components/user/avatar";
@@ -26,11 +27,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const ride = await findMergedRideBySlug(slug);
   if (!ride) return { title: "Ride not found", robots: { index: false } };
   const url = siteOrigin + "/rides/" + ride.slug;
-  const image = ogImageUrl({
-    title: ride.title,
-    subtitle: `${ride.meetingPoint} to ${ride.destination} · ${ride.distanceKm} km`,
-    kind: "Community ride",
-  });
+  const image =
+    ride.imageUrl ??
+    ogImageUrl({
+      title: ride.title,
+      subtitle: `${ride.meetingPoint} to ${ride.destination} · ${ride.distanceKm} km`,
+      kind: "Community ride",
+    });
   return {
     title: ride.title,
     description: ride.description,
@@ -81,6 +84,18 @@ export default async function RidePage({ params }: Props) {
         All community rides
       </Link>
       <h1 className="text-3xl font-bold sm:text-4xl">{ride.title}</h1>
+      {ride.imageUrl && (
+        <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-border bg-muted">
+          <CoverImage
+            src={ride.imageUrl}
+            alt={`${ride.title} — ${ride.destination}`}
+            width={1200}
+            height={675}
+            priority
+            className="h-full w-full object-cover"
+          />
+        </div>
+      )}
       <RideAvailability ride={ride} />
       <p className="leading-relaxed">{ride.description}</p>
       <dl className="space-y-4">

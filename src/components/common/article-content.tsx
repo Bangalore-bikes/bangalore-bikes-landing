@@ -1,3 +1,4 @@
+import { CoverImage } from "@/components/posts/cover-image";
 import type { CommunityArticle } from "@/lib/articleSchema";
 
 export function ArticleContent({ article }: { article: CommunityArticle }) {
@@ -17,6 +18,25 @@ export function ArticleContent({ article }: { article: CommunityArticle }) {
                 <li key={itemIndex}>{item}</li>
               ))}
             </ul>
+          );
+        if (block.type === "image")
+          return (
+            <figure key={index} className="space-y-2">
+              <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-border bg-muted">
+                <CoverImage
+                  src={block.url}
+                  alt={block.alt}
+                  width={960}
+                  height={540}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              {block.caption && (
+                <figcaption className="text-xs text-muted-foreground">
+                  {block.caption}
+                </figcaption>
+              )}
+            </figure>
           );
         return (
           <p key={index} className="whitespace-pre-line">

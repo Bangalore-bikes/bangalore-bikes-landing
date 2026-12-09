@@ -13,6 +13,7 @@ export async function GET(request: Request) {
     return jsonOk({
       user: user
         ? {
+            id: user.id,
             displayName: user.displayName,
             handle: user.handle,
             // The navbar draws a blobatar when this is null.

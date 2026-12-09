@@ -22,6 +22,7 @@ export type StoredUser = {
   avatarUrl: string | null;
   bikeFlair: string | null;
   ridingArea: string | null;
+  bikeImageUrl: string | null;
   role: UserRole;
   trustLevel: TrustLevel;
   approvedCount: number;
@@ -61,6 +62,7 @@ function toUser(row: SqlResult["rows"][number]): StoredUser {
     avatarUrl: row.avatar_url == null ? null : String(row.avatar_url),
     bikeFlair: row.bike_flair == null ? null : String(row.bike_flair),
     ridingArea: row.riding_area == null ? null : String(row.riding_area),
+    bikeImageUrl: row.bike_image_url == null ? null : String(row.bike_image_url),
     role: String(row.role) as UserRole,
     trustLevel: Number(row.trust_level) as TrustLevel,
     approvedCount: Number(row.approved_count),
@@ -183,12 +185,13 @@ export async function updateUserProfile(
     bikeFlair: string | null;
     ridingArea: string | null;
     avatarUrl: string | null;
+    bikeImageUrl?: string | null;
   },
 ): Promise<StoredUser> {
   const result = await client.execute(
     statement(
       `UPDATE users
-       SET display_name = ?, bio = ?, bike_flair = ?, riding_area = ?, avatar_url = ?
+       SET display_name = ?, bio = ?, bike_flair = ?, riding_area = ?, avatar_url = ?, bike_image_url = ?
        WHERE id = ? AND disabled_at IS NULL
        RETURNING *`,
       [
@@ -197,6 +200,7 @@ export async function updateUserProfile(
         input.bikeFlair,
         input.ridingArea,
         input.avatarUrl,
+        input.bikeImageUrl ?? null,
         userId,
       ],
     ),

@@ -1,43 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import type { Viewer, ViewerState } from "@/store/viewer-slice";
 
-import { VIEWER_UPDATED } from "@/lib/viewer-events";
-
-export type Viewer = {
-  displayName: string;
-  handle: string;
-  avatarUrl: string | null;
-  role: string;
-} | null;
+export type { Viewer, ViewerUser } from "@/store/viewer-slice";
 
 /**
- * The signed-in rider for client-rendered surfaces. `undefined` means the
- * request is still in flight; `null` means signed out. Profile edits broadcast
- * `VIEWER_UPDATED`, so the header refreshes without a reload.
+ * The signed-in rider backed by the root Redux store. Because StoreProvider mounts
+ * once in RootLayout, route transitions keep the session immediately without
+ * refetching or flashing "Sign in" prompts.
  */
-export function useViewer(): Viewer | undefined {
-  const [viewer, setViewer] = useState<Viewer | undefined>(undefined);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = () => {
-      fetch("/api/account/me", { cache: "no-store" })
-        .then((response) => response.json())
-        .then((data) => {
-          if (!cancelled) setViewer((data.user as Viewer) ?? null);
-        })
-        .catch(() => {
-          if (!cancelled) setViewer(null);
-        });
-    };
-    load();
-    window.addEventListener(VIEWER_UPDATED, load);
-    return () => {
-      cancelled = true;
-      window.removeEventListener(VIEWER_UPDATED, load);
-    };
-  }, []);
-
-  return viewer;
+export function useViewerState(): ViewerState {
+  return useAppSelector((state) => state.viewer);
 }
+
+export function useViewer(): Viewer | undefined {
+  const { status, user } = useViewerState();
+  return status === "ready" ? user : undefined;
+}
+
+export { useAppDispatch, useAppSelector };

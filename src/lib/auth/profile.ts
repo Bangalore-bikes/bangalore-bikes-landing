@@ -33,6 +33,15 @@ export const profileInputSchema = z
         "Avatars must use an https URL",
       )
       .optional(),
+    bikeImageUrl: z
+      .string()
+      .trim()
+      .max(2048)
+      .refine(
+        (value) => value === "" || httpsImage.test(value),
+        "Bike photos must use an https URL",
+      )
+      .optional(),
   })
   .strict();
 
@@ -44,6 +53,7 @@ export type NormalizedProfile = {
   bikeFlair: string | null;
   ridingArea: string | null;
   avatarUrl: string | null;
+  bikeImageUrl: string | null;
 };
 
 export function normalizeProfileInput(input: ProfileInput): NormalizedProfile {
@@ -53,5 +63,6 @@ export function normalizeProfileInput(input: ProfileInput): NormalizedProfile {
     bikeFlair: input.bikeFlair?.trim() ? input.bikeFlair.trim() : null,
     ridingArea: input.ridingArea?.trim() ? input.ridingArea.trim() : null,
     avatarUrl: input.avatarUrl?.trim() ? input.avatarUrl.trim() : null,
+    bikeImageUrl: input.bikeImageUrl?.trim() ? input.bikeImageUrl.trim() : null,
   };
 }
