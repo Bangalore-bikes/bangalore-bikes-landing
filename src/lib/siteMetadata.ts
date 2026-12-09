@@ -71,7 +71,13 @@ export const publicPages = {
   "/maintenance/garages": {
     title: "Workshop experiences",
     description:
-      "Read a source-attributed Bangalore Bikes member report about PFB Customs and questions to ask before booking a workshop visit.",
+      "Browse Bengaluru motorcycle workshop notes from r/BangaloreBikes riders, read real rider reviews, and compare questions before booking a service.",
+    index: true,
+  },
+  "/maintenance/manuals": {
+    title: "Manufacturer portals & owner manuals",
+    description:
+      "Official motorcycle and EV manufacturer portals in India for downloading year-specific owner's manuals, checking VIN service schedules, and finding OEM support.",
     index: true,
   },
   "/maintenance/sos": {

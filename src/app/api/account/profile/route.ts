@@ -45,6 +45,8 @@ export async function PATCH(request: Request) {
         handle: user.handle,
         displayName: user.displayName,
         bio: user.bio,
+        bikeFlair: user.bikeFlair,
+        ridingArea: user.ridingArea,
         avatarUrl: user.avatarUrl,
       },
     });

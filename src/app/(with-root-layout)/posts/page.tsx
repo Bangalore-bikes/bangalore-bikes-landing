@@ -3,8 +3,9 @@ import Link from "next/link";
 
 import { PostCard } from "@/components/posts/post-card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
-import { tagLabel } from "@/lib/posts/format";
+import { POST_TOPICS, tagLabel } from "@/lib/posts/format";
 import { listPublished } from "@/lib/posts/repository";
 import { itemListJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import {
@@ -35,11 +36,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PostsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; tag?: string }>;
+  searchParams: Promise<{ page?: string; tag?: string; q?: string }>;
 }) {
-  const { page: pageParam, tag: rawTag } = await searchParams;
+  const { page: pageParam, tag: rawTag, q: rawQuery } = await searchParams;
   const page = Math.max(1, Number.parseInt(pageParam ?? "1", 10) || 1);
   const tag = rawTag?.trim().toLowerCase() || undefined;
+  const query = rawQuery?.trim() || undefined;
 
   if (!hasDatabaseConfig()) {
     return (
@@ -60,6 +62,7 @@ export default async function PostsPage({
       limit: PAGE_SIZE + 1,
       offset: (page - 1) * PAGE_SIZE,
       tag,
+      query,
     });
     hasMore = rows.length > PAGE_SIZE;
     posts = rows.slice(0, PAGE_SIZE);
@@ -69,7 +72,7 @@ export default async function PostsPage({
 
   return (
     <main className="space-y-10 py-12 sm:py-16">
-      {page === 1 && !tag && posts.length > 0 && (
+      {page === 1 && !tag && !query && posts.length > 0 && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -86,41 +89,74 @@ export default async function PostsPage({
           }}
         />
       )}
-      <header className="space-y-4">
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Written by riders
-        </p>
+      <header className="space-y-5">
         <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
-          {tag ? `Posts tagged ${tagLabel(tag)}` : "Ride reports, routes and honest notes"}
+          {tag ? `Posts tagged ${tagLabel(tag)}` : "Ride reports, reviews & road notes"}
         </h1>
         <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          What Bangalore riders learned on the road: which ghats are worth the early start,
-          what breaks in the monsoon, and which workshop did the job properly.
+          Share bike and gear reviews, breakfast loops, ghat conditions, and first-hand
+          workshop experiences from Bengaluru riders.
         </p>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild className="h-11">
-            <Link href="/write">Write a post</Link>
-          </Button>
-          {tag && (
-            <Button asChild variant="outline" className="h-11">
-              <Link href="/posts">Clear filter</Link>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 border-y border-border py-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm" variant={!tag ? "secondary" : "outline"}>
+              <Link href={query ? `/posts?q=${encodeURIComponent(query)}` : "/posts"}>
+                All topics
+              </Link>
             </Button>
-          )}
+            {POST_TOPICS.map((topic) => {
+              const params = new URLSearchParams({ tag: topic });
+              if (query) params.set("q", query);
+              return (
+                <Button
+                  key={topic}
+                  asChild
+                  size="sm"
+                  variant={tag === topic ? "secondary" : "outline"}
+                >
+                  <Link href={`/posts?${params.toString()}`}>{tagLabel(topic)}</Link>
+                </Button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <form action="/posts" method="get" className="flex items-center gap-2">
+              {tag && <input type="hidden" name="tag" value={tag} />}
+              <Input
+                name="q"
+                type="search"
+                defaultValue={query ?? ""}
+                placeholder="Search posts..."
+                aria-label="Search rider posts"
+                className="h-10 w-44 sm:w-56"
+              />
+              <Button type="submit" variant="outline" className="h-10">
+                Search
+              </Button>
+            </form>
+            <Button asChild className="h-10">
+              <Link href="/write">Write a post</Link>
+            </Button>
+          </div>
         </div>
       </header>
 
       {posts.length === 0 ? (
         <div className="rounded-xl border bg-card p-10 text-center">
           <p className="text-lg font-medium">
-            {tag ? "Nothing tagged that way yet" : "No rider posts yet"}
+            {tag || query ? "Nothing matches those filters yet" : "No rider posts yet"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {tag
-              ? "Try another tag, or read everything."
-              : "Be the first: a route, a repair, a morning that went wrong."}
+            {tag || query
+              ? "Clear the search or topic filter, or publish the first report here."
+              : "Be the first: a route, a bike review, a gear note or a ride report."}
           </p>
           <Button asChild className="mt-4 h-11">
-            <Link href={tag ? "/posts" : "/write"}>{tag ? "All posts" : "Write the first post"}</Link>
+            <Link href={tag || query ? "/posts" : "/write"}>
+              {tag || query ? "All posts" : "Write the first post"}
+            </Link>
           </Button>
         </div>
       ) : (
@@ -138,7 +174,7 @@ export default async function PostsPage({
           {page > 1 ? (
             <Link
               className="underline underline-offset-4"
-              href={`/posts?${new URLSearchParams({ ...(tag ? { tag } : {}), page: String(page - 1) }).toString()}`}
+              href={`/posts?${new URLSearchParams({ ...(tag ? { tag } : {}), ...(query ? { q: query } : {}), page: String(page - 1) }).toString()}`}
             >
               Newer posts
             </Link>
@@ -148,7 +184,7 @@ export default async function PostsPage({
           {hasMore && (
             <Link
               className="underline underline-offset-4"
-              href={`/posts?${new URLSearchParams({ ...(tag ? { tag } : {}), page: String(page + 1) }).toString()}`}
+              href={`/posts?${new URLSearchParams({ ...(tag ? { tag } : {}), ...(query ? { q: query } : {}), page: String(page + 1) }).toString()}`}
             >
               Older posts
             </Link>

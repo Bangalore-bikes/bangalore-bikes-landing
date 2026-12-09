@@ -55,7 +55,8 @@ export function PostCard({ post, priority = false }: { post: PostRow; priority?:
               />
             )}
             <p className="text-xs text-muted-foreground">
-              {author ? author.displayName : "Bangalore Bikes"} ·{" "}
+              {author ? author.displayName : "Bangalore Bikes"}
+              {author?.bikeFlair ? ` · ${author.bikeFlair}` : ""} ·{" "}
               {formatDate(post.publishedAt ?? post.updatedAt)} · {readingMinutes(post.bodyMd)} min
               read
             </p>

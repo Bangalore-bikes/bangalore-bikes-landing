@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { RideActions } from "@/components/rides/ride-actions";
 import { RideAvailability } from "@/components/rides/ride-directory";
 import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
-import { getRides } from "@/lib/content-source";
+import { findMergedRideBySlug, getMergedRides } from "@/lib/rides/merged";
 import { formatRideDate } from "@/lib/rides";
 import { breadcrumbJsonLd, jsonLdScript, rideEventJsonLd } from "@/lib/seo/jsonld";
 import { ogImageUrl } from "@/lib/seo/og";
@@ -16,14 +17,13 @@ type Props = { params: Promise<{ slug: string }> };
 export const revalidate = 60;
 
 export async function generateStaticParams() {
-  const rides = await getRides();
+  const rides = await getMergedRides();
   return rides.map((ride) => ({ slug: ride.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const rides = await getRides();
-  const ride = rides.find((entry) => entry.slug === slug);
+  const ride = await findMergedRideBySlug(slug);
   if (!ride) return { title: "Ride not found", robots: { index: false } };
   const url = siteOrigin + "/rides/" + ride.slug;
   const image = ogImageUrl({
@@ -58,9 +58,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function RidePage({ params }: Props) {
   const { slug } = await params;
-  const rides = await getRides();
-  const ride = rides.find((entry) => entry.slug === slug);
+  const ride = await findMergedRideBySlug(slug);
   if (!ride) notFound();
+  const discussionHref =
+    ride.source === "community" ? ride.discussionUrl : ride.redditUrl;
   return (
     <main className="mx-auto w-full max-w-3xl space-y-8 py-12 sm:py-20">
       <script
@@ -94,26 +95,51 @@ export default async function RidePage({ params }: Props) {
         ].map(([label, value]) => (
           <div key={label}>
             <dt className="font-semibold">{label}</dt>
-            <dd className="mt-1 flex items-center gap-2 text-muted-foreground">
-              {label === "Organizer" && <Avatar name={String(value)} size="xs" />}
-              <span>{value}</span>
+            <dd className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground">
+              {label === "Organizer" && (
+                <Avatar name={String(value)} handle={ride.authorHandle} size="xs" />
+              )}
+              {label === "Organizer" && ride.authorHandle ? (
+                <Link
+                  href={`/writers/${ride.authorHandle}`}
+                  className="font-medium text-foreground hover:underline"
+                >
+                  {value}
+                </Link>
+              ) : (
+                <span>{value}</span>
+              )}
+              {label === "Organizer" && ride.authorBikeFlair && (
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
+                  {ride.authorBikeFlair}
+                </span>
+              )}
             </dd>
           </div>
         ))}
       </dl>
       <div className="flex flex-wrap gap-3">
-        <Button asChild className="min-h-11">
-          <a href={ride.redditUrl}>Check updates on Reddit</a>
-        </Button>
+        {discussionHref && (
+          <Button asChild className="min-h-11">
+            <a href={discussionHref} target="_blank" rel="noopener noreferrer">
+              {ride.source === "community"
+                ? "Open WhatsApp / Reddit discussion"
+                : "Check updates on Reddit"}
+            </a>
+          </Button>
+        )}
         {ride.directionsUrl && ride.status !== "cancelled" && (
           <Button asChild variant="outline" className="min-h-11">
-            <a href={ride.directionsUrl}>Open organizer directions</a>
+            <a href={ride.directionsUrl} target="_blank" rel="noopener noreferrer">
+              Open organizer directions
+            </a>
           </Button>
         )}
       </div>
+      <RideActions ride={ride} siteOrigin={siteOrigin} />
       <p className="text-sm text-muted-foreground">
-        Listing updated {formatRideDate(ride.updatedAt)}. This page does not
-        reserve a place; discuss participation with the organizer.
+        Listing updated {formatRideDate(ride.updatedAt)}. Confirm meetup details and
+        mandatory riding gear directly with the organizer before setting off.
       </p>
     </main>
   );

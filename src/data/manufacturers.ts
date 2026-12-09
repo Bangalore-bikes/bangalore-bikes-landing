@@ -1,0 +1,230 @@
+export type ManufacturerCategory =
+  | "Everyday & Touring"
+  | "Performance & Sport"
+  | "Big Bikes & ADV"
+  | "Electric";
+
+export interface ManufacturerEntry {
+  slug: string;
+  name: string;
+  category: ManufacturerCategory;
+  officialPortalUrl: string;
+  manualPortalUrl: string;
+  manualPortalLabel: string;
+  lookupMethod: string;
+  popularModels: string[];
+  serviceNotes: string;
+}
+
+export const MANUAL_SPEC_CHECKLIST = [
+  {
+    item: "Engine oil grade & drain/filter capacity",
+    why: "Avoids wrong viscosity (e.g., 10W-40 vs 15W-50 JASO MA2) at third-party workshops.",
+  },
+  {
+    item: "Cold tyre pressures (solo vs pillion)",
+    why: "Prevents rim bends on Bengaluru potholes and improves wet-grip stability on ghats.",
+  },
+  {
+    item: "Drive chain slack & rear axle torque",
+    why: "Crucial before Nandi, Kanakapura or Western Ghats runs — overtightening wears sprockets and countershaft seals.",
+  },
+  {
+    item: "Periodic service & valve-clearance intervals",
+    why: "Compare against actual operating hours/dust rather than letting dealers upsell unneeded additives.",
+  },
+  {
+    item: "Fuse box layout & OEM roadside helpline",
+    why: "Save offline or bookmark your bike's fuse diagram and OEM RSA number before leaving city limits.",
+  },
+] as const;
+
+export const MANUFACTURERS: readonly ManufacturerEntry[] = [
+  {
+    slug: "royal-enfield",
+    name: "Royal Enfield",
+    category: "Everyday & Touring",
+    officialPortalUrl: "https://www.royalenfield.com/in/en/support/",
+    manualPortalUrl: "https://www.royalenfield.com/in/en/support/owners-manual/",
+    manualPortalLabel: "Official owner's manuals",
+    lookupMethod: "Select model & year directly to download PDF",
+    popularModels: ["Himalayan 450", "Interceptor 650", "Continental GT 650", "Classic 350", "Hunter 350"],
+    serviceNotes: "Compare J-series, Sherpa 450 and 650 twin oil/valve schedules directly from the year-specific manual.",
+  },
+  {
+    slug: "ktm",
+    name: "KTM India",
+    category: "Performance & Sport",
+    officialPortalUrl: "https://www.ktm.com/en-in.html",
+    manualPortalUrl: "https://www.ktm.com/en-in/service/manuals.html",
+    manualPortalLabel: "KTM Manuals & Maintenance",
+    lookupMethod: "Pick model year and displacement for multilingual PDF",
+    popularModels: ["Duke 250 / 390", "RC 390", "390 Adventure", "250 Adventure"],
+    serviceNotes: "Pay attention to coolant bleed instructions, shim-under-bucket valve checks and WP suspension click settings.",
+  },
+  {
+    slug: "husqvarna",
+    name: "Husqvarna India",
+    category: "Performance & Sport",
+    officialPortalUrl: "https://www.husqvarna-motorcycles.com/en-in.html",
+    manualPortalUrl: "https://www.husqvarna-motorcycles.com/en-in/service/user-manuals.html",
+    manualPortalLabel: "Husqvarna User Manuals",
+    lookupMethod: "Select model & year to download official PDF",
+    popularModels: ["Svartpilen 401", "Svartpilen 250", "Vitpilen 250"],
+    serviceNotes: "Includes quickshifter calibration notes, coolant grade and exact wheel/spoke torque values.",
+  },
+  {
+    slug: "tvs",
+    name: "TVS Motor",
+    category: "Everyday & Touring",
+    officialPortalUrl: "https://www.tvsmotor.com/",
+    manualPortalUrl: "https://www.tvsmotor.com/our-service/user-manual",
+    manualPortalLabel: "TVS User Manuals",
+    lookupMethod: "Select Apache / Ronin / iQube model for owner guide",
+    popularModels: ["Apache RR 310", "Apache RTR 310", "Apache RTR 200 4V", "Ronin"],
+    serviceNotes: "Check exact SmartXonnect pairing resets, chain tension spec and recommended fully-synthetic oil grade.",
+  },
+  {
+    slug: "bajaj",
+    name: "Bajaj Auto",
+    category: "Everyday & Touring",
+    officialPortalUrl: "https://www.bajajauto.com",
+    manualPortalUrl: "https://www.bajajauto.com",
+    manualPortalLabel: "Bajaj official India portal",
+    lookupMethod: "Navigate to Customer Service / Owner Zone for Pulsar & Dominar guides",
+    popularModels: ["Pulsar NS400Z", "Dominar 400", "Pulsar N250", "Pulsar RS200"],
+    serviceNotes: "Useful for DTS-i / DOHC spark plug gaps, coolant top-up marks and ABS warning light checks.",
+  },
+  {
+    slug: "honda",
+    name: "Honda Two-Wheelers & BigWing",
+    category: "Everyday & Touring",
+    officialPortalUrl: "https://www.honda2wheelersindia.com",
+    manualPortalUrl: "https://www.honda2wheelersindia.com",
+    manualPortalLabel: "Honda India portal",
+    lookupMethod: "Under Services, look up manuals by first 8 characters of VIN / frame number",
+    popularModels: ["CB350 / H'ness", "CB300R", "NX500", "Transalp XL750", "Hornet 2.0"],
+    serviceNotes: "BigWing models have distinct oil filter part numbers and Pro-Honda 10W-30 / HP4S specs.",
+  },
+  {
+    slug: "yamaha",
+    name: "Yamaha Motor India",
+    category: "Performance & Sport",
+    officialPortalUrl: "https://www.yamaha-motor-india.com",
+    manualPortalUrl: "https://www.yamaha-motor-india.com",
+    manualPortalLabel: "Yamaha India portal",
+    lookupMethod: "Open Service section for R15, MT-15, Aerox and FZ owner documentation",
+    popularModels: ["R15 V4", "MT-15 V2", "Aerox 155", "R3 / MT-03"],
+    serviceNotes: "Check VVA actuation check intervals, coolant replacement schedule and slipper-clutch freeplay.",
+  },
+  {
+    slug: "suzuki",
+    name: "Suzuki Motorcycle India",
+    category: "Everyday & Touring",
+    officialPortalUrl: "https://www.suzukimotorcycle.co.in",
+    manualPortalUrl: "https://www.suzukimotorcycle.co.in",
+    manualPortalLabel: "Suzuki India portal",
+    lookupMethod: "Select vehicle category (Motorcycles / Big Bikes / Scooters) under Service",
+    popularModels: ["V-Strom SX 250", "Gixxer SF 250", "V-Strom 800DE", "Hayabusa"],
+    serviceNotes: "Oil-cooled 250s rely heavily on timely oil & strainer checks — follow the exact capacity marking.",
+  },
+  {
+    slug: "hero",
+    name: "Hero MotoCorp",
+    category: "Everyday & Touring",
+    officialPortalUrl: "https://www.heromotocorp.com",
+    manualPortalUrl: "https://www.heromotocorp.com",
+    manualPortalLabel: "Hero official portal",
+    lookupMethod: "Open Services -> Owner's Manual and choose XPulse / Karizma / Mavrick category",
+    popularModels: ["XPulse 200 4V", "XPulse 210", "Karizma XMR", "Mavrick 440"],
+    serviceNotes: "XPulse owners use the manual's spoke tension, Rally Kit sag and air-filter cleaning intervals regularly.",
+  },
+  {
+    slug: "triumph",
+    name: "Triumph Motorcycles India",
+    category: "Big Bikes & ADV",
+    officialPortalUrl: "https://www.triumphmotorcycles.in/",
+    manualPortalUrl: "https://www.triumphmotorcycles.in/owners",
+    manualPortalLabel: "Triumph Owners portal",
+    lookupMethod: "Use Owners handbook / VIN lookup or My Triumph service documentation",
+    popularModels: ["Speed 400", "Scrambler 400 X", "Street Triple 765", "Tiger 900"],
+    serviceNotes: "400cc TR-series bikes share service schedules in India; triples require strict 10,000/16,000 km checks.",
+  },
+  {
+    slug: "kawasaki",
+    name: "Kawasaki India",
+    category: "Big Bikes & ADV",
+    officialPortalUrl: "https://kawasaki-india.com",
+    manualPortalUrl: "https://kawasaki-india.com",
+    manualPortalLabel: "Kawasaki India portal",
+    lookupMethod: "Browse model support or contact authorized Kawasaki Bengaluru dealer with VIN",
+    popularModels: ["Ninja 300 / 500", "Z650 / Z900", "Versys 650", "ZX-6R"],
+    serviceNotes: "Confirm OEM coolant type (OAT vs silicate-free) and torque values before third-party servicing.",
+  },
+  {
+    slug: "ducati",
+    name: "Ducati India",
+    category: "Big Bikes & ADV",
+    officialPortalUrl: "https://www.ducati.com/in/en/home",
+    manualPortalUrl: "https://www.ducati.com/in/en/home",
+    manualPortalLabel: "Ducati India portal",
+    lookupMethod: "Go to Service & Maintenance -> Owner's Manuals and filter by bike family & year",
+    popularModels: ["Scrambler", "Monster", "Multistrada V2 / V4", "Panigale V2"],
+    serviceNotes: "Verify Desmo service mileage/time triggers, belt replacement years and battery tender port specs.",
+  },
+  {
+    slug: "harley-davidson",
+    name: "Harley-Davidson India",
+    category: "Big Bikes & ADV",
+    officialPortalUrl: "https://www.harley-davidson.com/in/en/index.html",
+    manualPortalUrl: "https://serviceinfo.harley-davidson.com",
+    manualPortalLabel: "H-D Service Info (VIN lookup)",
+    lookupMethod: "Enter your 17-character VIN on the official H-D Service Information Portal",
+    popularModels: ["X440", "Nightster", "Sportster S", "Pan America 1250"],
+    serviceNotes: "X440 uses Hero/H-D joint dealer network in India; big twins & Pan America pull VIN-exact manuals online.",
+  },
+  {
+    slug: "jawa-yezdi",
+    name: "Jawa & Yezdi",
+    category: "Everyday & Touring",
+    officialPortalUrl: "https://www.jawayezdimotorcycles.com",
+    manualPortalUrl: "https://www.jawayezdimotorcycles.com",
+    manualPortalLabel: "Jawa Yezdi official portal",
+    lookupMethod: "Check Customer Support / Ownership section or dealer service desk",
+    popularModels: ["Yezdi Adventure", "Yezdi Scrambler", "Jawa 42 FJ", "Jawa Perak"],
+    serviceNotes: "Keep coolant mix ratios and O2/idle reset procedures handy when riding at higher ghat altitudes.",
+  },
+  {
+    slug: "aprilia",
+    name: "Aprilia India",
+    category: "Performance & Sport",
+    officialPortalUrl: "https://www.apriliaindia.com",
+    manualPortalUrl: "https://www.apriliaindia.com",
+    manualPortalLabel: "Aprilia India portal",
+    lookupMethod: "Check Customer Care / Manuals on Aprilia India for RS 457 & Tuono 457",
+    popularModels: ["RS 457", "Tuono 457", "SR 160", "SXR 160"],
+    serviceNotes: "RS 457 quickshifter, ride-by-wire map modes and 10W-50 synthetic spec should be verified per VIN batch.",
+  },
+  {
+    slug: "ultraviolette",
+    name: "Ultraviolette",
+    category: "Electric",
+    officialPortalUrl: "https://www.ultraviolette.com",
+    manualPortalUrl: "https://www.ultraviolette.com",
+    manualPortalLabel: "Ultraviolette Bengaluru Hangar",
+    lookupMethod: "Official support/FAQ documentation & UV mobile app handbook",
+    popularModels: ["F77 Mach 2", "F77 SuperStreet"],
+    serviceNotes: "Bengaluru-built performance EV; confirm Boost charger outlet earthing & regen/traction settings before trips.",
+  },
+  {
+    slug: "ather",
+    name: "Ather Energy",
+    category: "Electric",
+    officialPortalUrl: "https://www.atherenergy.com",
+    manualPortalUrl: "https://www.atherenergy.com",
+    manualPortalLabel: "Ather Energy portal",
+    lookupMethod: "User guides, portable charger manuals and Ather Grid support pages",
+    popularModels: ["450X", "450 Apex", "Rizta"],
+    serviceNotes: "Includes belt tension inspection intervals, brake pad checks and home/public fast-charging safety rules.",
+  },
+];

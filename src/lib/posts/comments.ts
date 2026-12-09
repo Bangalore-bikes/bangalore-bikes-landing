@@ -9,7 +9,13 @@ export type CommentRow = {
   postId: string;
   body: string;
   createdAt: string;
-  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+    bikeFlair?: string | null;
+  };
 };
 
 export class CommentError extends Error {
@@ -39,7 +45,7 @@ export function cleanComment(value: unknown): string {
 export async function listComments(client: SqlClient, postId: string): Promise<CommentRow[]> {
   const result = await client.execute({
     sql: `SELECT c.id, c.post_id, c.body_md, c.created_at,
-                 u.id AS author_id, u.handle, u.display_name, u.avatar_url
+                 u.id AS author_id, u.handle, u.display_name, u.avatar_url, u.bike_flair
           FROM post_comments c
           JOIN users u ON u.id = c.author_id
           WHERE c.post_id = ? AND c.status = 'published' AND c.deleted_at IS NULL
@@ -58,6 +64,7 @@ export async function listComments(client: SqlClient, postId: string): Promise<C
       handle: String(row.handle),
       displayName: String(row.display_name),
       avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
+      bikeFlair: row.bike_flair ? String(row.bike_flair) : null,
     },
   }));
 }

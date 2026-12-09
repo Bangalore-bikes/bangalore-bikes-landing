@@ -20,6 +20,8 @@ export type StoredUser = {
   displayName: string;
   bio: string | null;
   avatarUrl: string | null;
+  bikeFlair: string | null;
+  ridingArea: string | null;
   role: UserRole;
   trustLevel: TrustLevel;
   approvedCount: number;
@@ -57,6 +59,8 @@ function toUser(row: SqlResult["rows"][number]): StoredUser {
     displayName: String(row.display_name),
     bio: row.bio == null ? null : String(row.bio),
     avatarUrl: row.avatar_url == null ? null : String(row.avatar_url),
+    bikeFlair: row.bike_flair == null ? null : String(row.bike_flair),
+    ridingArea: row.riding_area == null ? null : String(row.riding_area),
     role: String(row.role) as UserRole,
     trustLevel: Number(row.trust_level) as TrustLevel,
     approvedCount: Number(row.approved_count),
@@ -173,14 +177,28 @@ export async function markEmailVerified(
 export async function updateUserProfile(
   client: SqlClient,
   userId: string,
-  input: { displayName: string; bio: string | null; avatarUrl: string | null },
+  input: {
+    displayName: string;
+    bio: string | null;
+    bikeFlair: string | null;
+    ridingArea: string | null;
+    avatarUrl: string | null;
+  },
 ): Promise<StoredUser> {
   const result = await client.execute(
     statement(
-      `UPDATE users SET display_name = ?, bio = ?, avatar_url = ?
+      `UPDATE users
+       SET display_name = ?, bio = ?, bike_flair = ?, riding_area = ?, avatar_url = ?
        WHERE id = ? AND disabled_at IS NULL
        RETURNING *`,
-      [input.displayName, input.bio, input.avatarUrl, userId],
+      [
+        input.displayName,
+        input.bio,
+        input.bikeFlair,
+        input.ridingArea,
+        input.avatarUrl,
+        userId,
+      ],
     ),
   );
   const row = result.rows[0];

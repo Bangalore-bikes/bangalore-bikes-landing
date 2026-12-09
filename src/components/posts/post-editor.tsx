@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ImagePicker, type PickedImage } from "@/components/media/image-picker";
+import { POST_TOPICS, tagLabel } from "@/lib/posts/format";
 import { RichEditor } from "@/components/posts/rich-editor";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,6 +68,14 @@ function safeHttpsImageUrl(raw: string): string | null {
   }
 }
 
+function parseTags(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((tag) => tag.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 5);
+}
+
 export function PostEditor({ post }: { post?: EditablePost }) {
   const router = useRouter();
   const [postId, setPostId] = useState(post?.id ?? "");
@@ -99,11 +108,7 @@ export function PostEditor({ post }: { post?: EditablePost }) {
   );
 
   const payload = useCallback(() => {
-    const tags = tagText
-      .split(",")
-      .map((tag) => tag.trim().toLowerCase())
-      .filter(Boolean)
-      .slice(0, 5);
+    const tags = parseTags(tagText);
     return {
       title: title.trim(),
       summary: summary.trim(),
@@ -525,8 +530,37 @@ export function PostEditor({ post }: { post?: EditablePost }) {
             </p>
           </div>
 
-          <div className="space-y-2 rounded-xl border bg-card p-4">
-            <Label htmlFor="tags">Tags</Label>
+          <div className="space-y-3 rounded-xl border bg-card p-4">
+            <Label htmlFor="tags">Topics &amp; tags</Label>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick topic tags">
+              {POST_TOPICS.map((topic) => {
+                const current = parseTags(tagText);
+                const selected = current.includes(topic);
+                return (
+                  <button
+                    key={topic}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      const next = selected
+                        ? current.filter((item) => item !== topic)
+                        : current.length < 5
+                          ? [...current, topic]
+                          : current;
+                      setTagText(next.join(", "));
+                      setDirty(true);
+                    }}
+                    className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
+                      selected
+                        ? "border-dixie bg-dixie/15 font-medium text-foreground"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {tagLabel(topic)}
+                  </button>
+                );
+              })}
+            </div>
             <Input
               id="tags"
               className="h-10"
@@ -535,10 +569,10 @@ export function PostEditor({ post }: { post?: EditablePost }) {
                 setTagText(event.target.value);
                 setDirty(true);
               }}
-              placeholder="rides, nandi-hills"
+              placeholder="ride-report, nandi-hills"
             />
             <p className="text-[11px] text-muted-foreground">
-              Comma separated, up to five. Lowercase letters, numbers and dashes.
+              Pick topics above or type comma-separated tags (up to five).
             </p>
           </div>
 

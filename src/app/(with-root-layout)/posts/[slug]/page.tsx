@@ -164,6 +164,11 @@ export default async function PostPage({ params }: Props) {
                 {author.displayName}
               </Link>
             )}
+            {author?.bikeFlair && (
+              <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground">
+                {author.bikeFlair}
+              </span>
+            )}
             <span aria-hidden="true">·</span>
             <time dateTime={post.publishedAt ?? post.updatedAt}>Published {published}</time>
             <span aria-hidden="true">·</span>
@@ -191,7 +196,7 @@ export default async function PostPage({ params }: Props) {
           </div>
         )}
 
-        <div className="rounded-lg border-l-2 border-dixie-500 bg-muted/40 px-5 py-4">
+        <div className="rounded-lg border border-border bg-muted/40 px-5 py-4">
           <p className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
             In short
           </p>

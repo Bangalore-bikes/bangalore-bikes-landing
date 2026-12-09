@@ -17,7 +17,13 @@ export default function MaintenancePage() {
           href="/maintenance/garages"
           className="underline underline-offset-4"
         >
-          Workshop experiences
+          Bengaluru workshop directory &amp; reviews
+        </Link>
+        <Link
+          href="/maintenance/manuals"
+          className="underline underline-offset-4"
+        >
+          Manufacturer portals &amp; owner&apos;s manuals
         </Link>
         <Link href="/maintenance/sos" className="underline underline-offset-4">
           Roadside help information

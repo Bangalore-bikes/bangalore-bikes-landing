@@ -14,6 +14,16 @@ export const profileInputSchema = z
       .min(2, "Use at least two characters")
       .max(60, "Keep the name under 60 characters"),
     bio: z.string().trim().max(600, "Keep the bio under 600 characters").optional(),
+    bikeFlair: z
+      .string()
+      .trim()
+      .max(60, "Keep the motorcycle flair under 60 characters")
+      .optional(),
+    ridingArea: z
+      .string()
+      .trim()
+      .max(40, "Keep the riding area under 40 characters")
+      .optional(),
     avatarUrl: z
       .string()
       .trim()
@@ -31,6 +41,8 @@ export type ProfileInput = z.infer<typeof profileInputSchema>;
 export type NormalizedProfile = {
   displayName: string;
   bio: string | null;
+  bikeFlair: string | null;
+  ridingArea: string | null;
   avatarUrl: string | null;
 };
 
@@ -38,6 +50,8 @@ export function normalizeProfileInput(input: ProfileInput): NormalizedProfile {
   return {
     displayName: input.displayName.trim(),
     bio: input.bio?.trim() ? input.bio.trim() : null,
+    bikeFlair: input.bikeFlair?.trim() ? input.bikeFlair.trim() : null,
+    ridingArea: input.ridingArea?.trim() ? input.ridingArea.trim() : null,
     avatarUrl: input.avatarUrl?.trim() ? input.avatarUrl.trim() : null,
   };
 }

@@ -171,15 +171,49 @@ test("author reviews an export, submits, and a moderator publishes it", async ({
     page.getByText("Thanks for the clear meetup details."),
   ).toBeVisible();
 
-  // Profile page, rich text edit, and post deletion
+  // Profile page, bike flair, rich text edit, and post deletion
   await page.goto("/account/profile");
+  await page.getByLabel("Motorcycle flair", { exact: true }).fill("2024 Himalayan 450");
+  await page.getByLabel("Bengaluru area (optional)", { exact: true }).fill("Indiranagar");
   await page.getByLabel("Bio", { exact: true }).fill("Early morning Nandi rider.");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("status")).toContainText("Saved");
   await page.getByRole("link", { name: "View public profile" }).click();
   await expect(page).toHaveURL("/writers/ride-author");
   await expect(page.getByText("Early morning Nandi rider.")).toBeVisible();
+  await expect(page.getByText("Rides: 2024 Himalayan 450")).toBeVisible();
   await expect(page.locator("svg .mo-always").first()).toBeVisible();
+
+  // Bengaluru workshop review flow
+  await page.goto("/maintenance/garages");
+  await page
+    .getByLabel("What work was done and how was it?", { exact: true })
+    .fill("Clean periodic service, checked chain tension and brakes transparently.");
+  await page.getByRole("button", { name: "Post workshop review" }).click();
+  await expect(
+    page.getByText("Clean periodic service, checked chain tension and brakes transparently."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Delete" }).first().click();
+  await expect(
+    page.getByText("Clean periodic service, checked chain tension and brakes transparently."),
+  ).toHaveCount(0);
+
+  // Rider-created ride and RSVP flow
+  await page.goto("/rides/new");
+  await page.getByLabel("Ride title", { exact: true }).fill("Sunday DD Hills Test Run");
+  await page.getByLabel("Roll-out time (IST)", { exact: true }).fill("2035-03-10T05:30");
+  await page.getByLabel("Estimated wrap-up (IST)", { exact: true }).fill("2035-03-10T10:00");
+  await page.getByLabel("Meeting point", { exact: true }).fill("Hebbal Esteem Mall");
+  await page.getByLabel("Destination", { exact: true }).fill("DD Hills");
+  await page
+    .getByLabel("Plan, stops & gear requirements", { exact: true })
+    .fill("Carry full riding gear, water, and tank up before Hebbal.");
+  await page.getByRole("button", { name: "Publish ride" }).click();
+  await expect(page).toHaveURL(/\/rides\/sunday-dd-hills-test-run/);
+  await page.getByRole("button", { name: "I'm in" }).click();
+  await expect(page.getByText("1 going")).toBeVisible();
+  await page.getByRole("button", { name: "Delete ride" }).click();
+  await expect(page).toHaveURL("/rides");
 
   await page.goto("/posts/sunday-breakfast-ride-from-hebbal");
   await expect(

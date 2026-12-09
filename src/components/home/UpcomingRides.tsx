@@ -2,10 +2,10 @@ import Link from "next/link";
 
 import { RideDirectory } from "@/components/rides/ride-directory";
 import { Button } from "@/components/ui/button";
-import { getRides } from "@/lib/content-source";
+import { getMergedRides } from "@/lib/rides/merged";
 
 export async function UpcomingRides() {
-  const rides = await getRides();
+  const rides = await getMergedRides();
   return (
     <section className="border-t border-border pt-10" aria-labelledby="UpcomingRides-title">
       <h2 id="UpcomingRides-title" className="text-2xl font-bold sm:text-3xl">

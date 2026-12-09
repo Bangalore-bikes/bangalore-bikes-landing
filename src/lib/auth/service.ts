@@ -54,6 +54,8 @@ export type SessionUser = {
   handle: string;
   displayName: string;
   avatarUrl: string | null;
+  bikeFlair: string | null;
+  ridingArea: string | null;
   role: UserRole;
   trustLevel: 0 | 1 | 2;
   emailVerified: boolean;
@@ -73,6 +75,8 @@ function toSessionUser(user: StoredUser): SessionUser {
     handle: user.handle,
     displayName: user.displayName,
     avatarUrl: user.avatarUrl,
+    bikeFlair: user.bikeFlair,
+    ridingArea: user.ridingArea,
     role: user.role,
     trustLevel: user.trustLevel,
     emailVerified: Boolean(user.emailVerifiedAt),

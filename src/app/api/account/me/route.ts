@@ -17,6 +17,7 @@ export async function GET(request: Request) {
             handle: user.handle,
             // The navbar draws a blobatar when this is null.
             avatarUrl: user.avatarUrl,
+            bikeFlair: user.bikeFlair,
             role: user.role,
           }
         : null,

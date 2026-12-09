@@ -98,6 +98,20 @@ export default async function WriterPage({ params }: Props) {
               <p className="text-sm text-muted-foreground">
                 @{user.handle} · Joined {formatDate(user.createdAt)}
               </p>
+              {(user.bikeFlair || user.ridingArea) && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {user.bikeFlair && (
+                    <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
+                      Rides: {user.bikeFlair}
+                    </span>
+                  )}
+                  {user.ridingArea && (
+                    <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+                      {user.ridingArea}
+                    </span>
+                  )}
+                </div>
+              )}
               {user.bio && (
                 <p className="max-w-2xl pt-2 leading-relaxed text-muted-foreground">
                   {user.bio}
