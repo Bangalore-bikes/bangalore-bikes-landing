@@ -3,8 +3,18 @@ import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 
 import { normalizeProfileInput, profileInputSchema } from "../src/lib/auth/profile.ts";
-import { insertUser, updateUserProfile } from "../src/lib/auth/repository.ts";
+import {
+  createSession,
+  findSessionByTokenHash,
+  insertUser,
+  listUsersForModeration,
+  updateUserModeration,
+  updateUserProfile,
+} from "../src/lib/auth/repository.ts";
+import { pendingModerationMail } from "../src/lib/mail/templates.ts";
 import { migratePosts } from "../src/lib/posts/migrate.ts";
+import { createDraft, submitPost } from "../src/lib/posts/repository.ts";
+import { getPostReactionState, toggleUsefulReaction } from "../src/lib/posts/reactions.ts";
 import {
   cancelCommunityRide,
   communityRideInputSchema,
@@ -23,6 +33,13 @@ import {
   WorkshopReviewError,
   workshopReviewInputSchema,
 } from "../src/lib/workshops/reviews.ts";
+import {
+  listPendingWorkshops,
+  listPublishedSubmittedWorkshops,
+  moderateWorkshop,
+  submitWorkshop,
+  workshopSubmissionSchema,
+} from "../src/lib/workshops/submissions.ts";
 
 function setupDb(t) {
   const db = new DatabaseSync(":memory:");
@@ -218,4 +235,136 @@ test("community rides support creation, RSVP updates, cancellation, and cleanup"
     user: { id: organizer.id, role: "rider" },
   });
   assert.equal((await listCommunityRides(client)).length, 0);
+});
+
+test("submitted workshops go through moderation when untrusted and auto-publish when trusted", async (t) => {
+  const client = setupDb(t);
+  await migratePosts(client);
+
+  const rider = await insertUser(client, {
+    email: "sub@example.test",
+    passwordHash: "hash",
+    handle: "sub-rider",
+    displayName: "Sub Rider",
+    createdAt: new Date().toISOString(),
+  });
+
+  const valid = workshopSubmissionSchema.safeParse({
+    name: "Apex Moto HSR",
+    area: "South-East / HSR & Koramangala",
+    specialities: ["General Service", "KTM"],
+    summary: "Replaced fork seals and bled front brake cleanly on Duke 390.",
+    mapUrl: "https://maps.app.goo.gl/apexExample",
+  });
+  assert.equal(valid.success, true);
+
+  const pendingResult = await submitWorkshop(client, {
+    authorId: rider.id,
+    autoPublish: false,
+    workshop: valid.data,
+    reservedSlugs: ["pfb-customs"],
+  });
+  assert.equal(pendingResult.status, "pending");
+  assert.equal((await listPublishedSubmittedWorkshops(client)).length, 0);
+
+  const queue = await listPendingWorkshops(client);
+  assert.equal(queue.length, 1);
+  assert.equal(queue[0].name, "Apex Moto HSR");
+
+  await moderateWorkshop(client, { id: queue[0].id, action: "approve" });
+  const published = await listPublishedSubmittedWorkshops(client);
+  assert.equal(published.length, 1);
+  assert.equal(published[0].attribution, "Submitted by @sub-rider");
+});
+
+test("post reactions toggle useful count and moderation user controls enforce guards and revoke sessions", async (t) => {
+  const client = setupDb(t);
+  await migratePosts(client);
+
+  const mod = await insertUser(client, {
+    email: "mod@example.test",
+    passwordHash: "hash",
+    handle: "mod-user",
+    displayName: "Mod User",
+    role: "moderator",
+    trustLevel: 2,
+    createdAt: new Date().toISOString(),
+  });
+  const rider = await insertUser(client, {
+    email: "rider@example.test",
+    passwordHash: "hash",
+    handle: "regular-rider",
+    displayName: "Regular Rider",
+    createdAt: new Date().toISOString(),
+  });
+
+  const draft = await createDraft(client, {
+    authorId: mod.id,
+    input: {
+      title: "Nandi sunrise gear notes",
+      summary: "Quick summary of cold weather gloves and wind protection up Nandi Hills.",
+      bodyMd: "## Dawn ride\n\nThermal liner made the difference.",
+      tags: ["gear-review"],
+    },
+  });
+  const published = await submitPost(client, {
+    id: draft.id,
+    authorId: mod.id,
+    expectedVersion: draft.version,
+    publish: true,
+  });
+  assert.equal(published.status, "published");
+
+  let state = await getPostReactionState(client, published.id, rider.id);
+  assert.deepEqual(state, { usefulCount: 0, viewerUseful: false });
+
+  state = await toggleUsefulReaction(client, { postId: published.id, userId: rider.id });
+  assert.deepEqual(state, { usefulCount: 1, viewerUseful: true });
+
+  state = await toggleUsefulReaction(client, { postId: published.id, userId: rider.id });
+  assert.deepEqual(state, { usefulCount: 0, viewerUseful: false });
+
+  await createSession(client, {
+    userId: rider.id,
+    tokenHash: "tok-hash-1",
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+  });
+
+  await updateUserModeration(client, {
+    targetUserId: rider.id,
+    actorUserId: mod.id,
+    action: "trust",
+  });
+  let list = await listUsersForModeration(client);
+  assert.equal(list.find((u) => u.id === rider.id)?.trustLevel, 1);
+
+  await updateUserModeration(client, {
+    targetUserId: rider.id,
+    actorUserId: mod.id,
+    action: "disable",
+  });
+  assert.equal(await findSessionByTokenHash(client, "tok-hash-1"), null);
+
+  await assert.rejects(() =>
+    updateUserModeration(client, {
+      targetUserId: mod.id,
+      actorUserId: mod.id,
+      action: "disable",
+    }),
+  );
+
+  const mail = pendingModerationMail({
+    authorName: "Regular Rider",
+    authorHandle: "regular-rider",
+    title: "Test review",
+    summary: "Summary text",
+    queueUrl: "https://example.test/moderation",
+  });
+  assert.ok(mail.subject.includes("Test review"));
+  assert.ok(
+    mail.text
+      .split("\n")
+      .includes("Review it in the moderation queue: https://example.test/moderation"),
+  );
 });

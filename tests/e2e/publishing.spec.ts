@@ -117,9 +117,11 @@ test("author reviews an export, submits, and a moderator publishes it", async ({
   await expect(
     page.getByRole("textbox", { name: "Post body" }),
   ).toContainText("Meet at Hebbal at 7. Bring water.");
-  await expect(
-    page.getByRole("complementary", { name: "Preview" }),
-  ).toContainText("Meet at Hebbal at 7.");
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByRole("dialog", { name: "Post preview" })).toContainText(
+    "Meet at Hebbal at 7.",
+  );
+  await page.getByRole("button", { name: "Back to editor" }).click();
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(page).toHaveURL("/drafts");
   await expect(
@@ -150,6 +152,8 @@ test("author reviews an export, submits, and a moderator publishes it", async ({
         exact: true,
       }),
     ).toHaveCount(0);
+    await reviewPage.goto("/admin");
+    await expect(reviewPage.getByRole("heading", { name: "Content admin" })).toBeVisible();
   } finally {
     await moderator.close();
   }
@@ -160,6 +164,8 @@ test("author reviews an export, submits, and a moderator publishes it", async ({
   await expect(
     page.getByText("Meet at Hebbal at 7. Bring water."),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Found this useful" }).click();
+  await expect(page.getByRole("button", { name: /Marked useful/ })).toContainText("(1)");
   await expect(page.locator("svg .mo-always").first()).toBeVisible();
   await page
     .locator("section")

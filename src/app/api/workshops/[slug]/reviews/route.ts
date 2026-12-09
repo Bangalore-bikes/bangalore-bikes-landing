@@ -27,9 +27,19 @@ function reviewErrorResponse(error: unknown) {
   return errorResponse(error);
 }
 
+async function workshopExists(slug: string): Promise<boolean> {
+  if (workshopBySlug(slug)) return true;
+  if (!hasDatabaseConfig()) return false;
+  const row = await getPostsClient().execute({
+    sql: "SELECT id FROM submitted_workshops WHERE slug = ? AND status = 'published'",
+    args: [slug],
+  });
+  return row.rows.length > 0;
+}
+
 export async function GET(request: Request, context: Context) {
   const { slug } = await context.params;
-  if (!workshopBySlug(slug)) return jsonError(404, "Workshop not found");
+  if (!(await workshopExists(slug))) return jsonError(404, "Workshop not found");
   if (!hasDatabaseConfig()) {
     return jsonOk({ reviews: [], viewer: null, enabled: false });
   }
@@ -47,7 +57,7 @@ export async function GET(request: Request, context: Context) {
 
 export async function POST(request: Request, context: Context) {
   const { slug } = await context.params;
-  if (!workshopBySlug(slug)) return jsonError(404, "Workshop not found");
+  if (!(await workshopExists(slug))) return jsonError(404, "Workshop not found");
   if (!hasDatabaseConfig()) {
     return jsonError(503, "Community reviews are not configured yet.");
   }
@@ -89,7 +99,7 @@ export async function POST(request: Request, context: Context) {
 
 export async function DELETE(request: Request, context: Context) {
   const { slug } = await context.params;
-  if (!workshopBySlug(slug)) return jsonError(404, "Workshop not found");
+  if (!(await workshopExists(slug))) return jsonError(404, "Workshop not found");
   if (!hasDatabaseConfig()) {
     return jsonError(503, "Community reviews are not configured yet.");
   }

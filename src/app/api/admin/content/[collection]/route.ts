@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ collection: string }> };
 
-export async function GET(_request: Request, { params }: Context) {
-  const guard = await requireAdmin();
+export async function GET(request: Request, { params }: Context) {
+  const guard = await requireAdmin(request);
   if (!guard.ok) return jsonError(guard.status, guard.message);
 
   const { collection } = await params;
@@ -37,7 +37,7 @@ export async function GET(_request: Request, { params }: Context) {
 }
 
 export async function POST(request: Request, { params }: Context) {
-  const guard = await requireAdmin();
+  const guard = await requireAdmin(request);
   if (!guard.ok) return jsonError(guard.status, guard.message);
 
   const { collection } = await params;

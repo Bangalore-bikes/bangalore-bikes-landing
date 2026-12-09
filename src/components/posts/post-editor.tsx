@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Eye, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -93,6 +93,8 @@ export function PostEditor({ post }: { post?: EditablePost }) {
   );
 
   const [html, setHtml] = useState("");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [coverWarning, setCoverWarning] = useState("");
@@ -180,28 +182,28 @@ export function PostEditor({ post }: { post?: EditablePost }) {
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      if (!bodyMd.trim()) {
-        setHtml("");
-        return;
-      }
-      fetch("/api/posts/preview", {
+  const openPreview = useCallback(async () => {
+    setPreviewOpen(true);
+    if (!bodyMd.trim()) {
+      setHtml("");
+      return;
+    }
+    setPreviewLoading(true);
+    try {
+      const response = await fetch("/api/posts/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bodyMd }),
-      })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data: { html?: string } | null) => {
-          if (!cancelled && data?.html) setHtml(data.html);
-        })
-        .catch(() => undefined);
-    }, 700);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
+      });
+      const data = (response.ok ? await response.json().catch(() => null) : null) as
+        | { html?: string }
+        | null;
+      if (data?.html) setHtml(data.html);
+    } catch {
+      // Keep last rendered preview if offline
+    } finally {
+      setPreviewLoading(false);
+    }
   }, [bodyMd]);
 
   async function submit() {
@@ -301,6 +303,15 @@ export function PostEditor({ post }: { post?: EditablePost }) {
               Delete
             </Button>
           )}
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 gap-2"
+            onClick={() => void openPreview()}
+          >
+            <Eye className="size-4" aria-hidden="true" />
+            Preview
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -407,7 +418,7 @@ export function PostEditor({ post }: { post?: EditablePost }) {
                       onClick={() => setMode(option)}
                       className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                         mode === option
-                          ? "bg-charcoal-900 text-white dark:bg-dixie dark:text-black"
+                          ? "bg-primary text-primary-foreground dark:bg-dixie dark:text-black"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -446,31 +457,6 @@ export function PostEditor({ post }: { post?: EditablePost }) {
               </>
             )}
           </div>
-
-          <aside aria-label="Preview">
-            <details open className="group rounded-xl border bg-card">
-              <summary className="cursor-pointer list-none px-5 py-3 text-sm font-medium">
-                <span className="inline-flex items-center gap-2">
-                  Preview
-                  <span className="text-xs font-normal text-muted-foreground">
-                    (same renderer as publishing)
-                  </span>
-                </span>
-              </summary>
-              <div className="border-t px-5 py-4">
-                {html ? (
-                  <div
-                    className="post-body"
-                    dangerouslySetInnerHTML={{ __html: html }}
-                  />
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Start writing to see the rendered post.
-                  </p>
-                )}
-              </div>
-            </details>
-          </aside>
         </div>
 
         <aside className="space-y-5 xl:sticky xl:top-24 xl:self-start">
@@ -610,6 +596,54 @@ export function PostEditor({ post }: { post?: EditablePost }) {
         description="Public-domain photographs, used by link. Nothing is uploaded — we store the image address."
         defaultQuery="Karnataka motorcycle road"
       />
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Post preview</DialogTitle>
+            <DialogDescription>
+              Rendered with the exact publishing formatter.
+            </DialogDescription>
+          </DialogHeader>
+          <article className="space-y-5 border-t border-border pt-4">
+            {title.trim() && (
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                {title.trim()}
+              </h2>
+            )}
+            {summary.trim() && (
+              <p className="leading-relaxed text-muted-foreground">{summary.trim()}</p>
+            )}
+            {coverPreviewUrl && coverPreviewError !== coverPreviewUrl && (
+              <div className="aspect-[16/9] w-full overflow-hidden rounded-lg border bg-muted">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={coverPreviewUrl}
+                  alt=""
+                  className="size-full object-cover"
+                />
+              </div>
+            )}
+            {previewLoading ? (
+              <p className="text-sm text-muted-foreground">Rendering preview…</p>
+            ) : html ? (
+              <div
+                className="post-body"
+                dangerouslySetInnerHTML={{ __html: html }}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Start writing in the editor to preview your post here.
+              </p>
+            )}
+          </article>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setPreviewOpen(false)}>
+              Back to editor
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogContent className="sm:max-w-md">

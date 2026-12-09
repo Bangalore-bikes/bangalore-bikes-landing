@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ModerationQueue, type QueueItem } from "@/components/posts/moderation-queue";
+import { ModerationUsers } from "@/components/posts/moderation-users";
+import { ModerationWorkshops } from "@/components/posts/moderation-workshops";
+import { listUsersForModeration } from "@/lib/auth/repository";
 import { getServerUser } from "@/lib/auth/server";
 import { getPostsClient } from "@/lib/db";
 import { listPending } from "@/lib/posts/repository";
+import { listPendingWorkshops } from "@/lib/workshops/submissions";
 
 export const metadata: Metadata = {
   title: "Moderation queue",
@@ -28,7 +33,13 @@ export default async function ModerationPage() {
     );
   }
 
-  const pending = await listPending(getPostsClient());
+  const client = getPostsClient();
+  const [pending, pendingWorkshops, users] = await Promise.all([
+    listPending(client),
+    listPendingWorkshops(client),
+    listUsersForModeration(client),
+  ]);
+
   const items: QueueItem[] = pending.map((post) => ({
     id: post.id,
     title: post.title,
@@ -43,16 +54,41 @@ export default async function ModerationPage() {
   }));
 
   return (
-    <main className="space-y-8 py-10">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Moderation queue</h1>
-        <p className="text-muted-foreground">
-          {items.length === 0
-            ? "Nothing is waiting."
-            : `${items.length} post${items.length === 1 ? "" : "s"} waiting, oldest first.`}
-        </p>
+    <main className="space-y-12 py-10">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-semibold tracking-tight">Moderation console</h1>
+          <p className="text-muted-foreground">
+            {items.length} post{items.length === 1 ? "" : "s"} and {pendingWorkshops.length}{" "}
+            workshop suggestion{pendingWorkshops.length === 1 ? "" : "s"} waiting ·{" "}
+            {users.length} rider account{users.length === 1 ? "" : "s"}.
+          </p>
+        </div>
+        <Link href="/admin" className="text-sm underline underline-offset-4">
+          Open content admin (stories, curated rides &amp; notices)
+        </Link>
       </header>
-      <ModerationQueue items={items} />
+
+      <section aria-labelledby="pending-posts-title" className="space-y-4">
+        <h2 id="pending-posts-title" className="text-2xl font-semibold tracking-tight">
+          Pending rider posts ({items.length})
+        </h2>
+        <ModerationQueue items={items} />
+      </section>
+
+      <section aria-labelledby="pending-workshops-title" className="space-y-4">
+        <h2 id="pending-workshops-title" className="text-2xl font-semibold tracking-tight">
+          Workshop suggestions ({pendingWorkshops.length})
+        </h2>
+        <ModerationWorkshops items={pendingWorkshops} />
+      </section>
+
+      <section aria-labelledby="users-moderation-title" className="space-y-4">
+        <h2 id="users-moderation-title" className="text-2xl font-semibold tracking-tight">
+          Riders &amp; trust levels ({users.length})
+        </h2>
+        <ModerationUsers initialUsers={users} viewerId={user.id} />
+      </section>
     </main>
   );
 }

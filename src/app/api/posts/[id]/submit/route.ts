@@ -1,6 +1,8 @@
 import { requireUser } from "@/lib/auth/guards";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
+import { mailer } from "@/lib/mail";
+import { pendingModerationMail } from "@/lib/mail/templates";
 import { revalidatePost } from "@/lib/posts/revalidate";
 import { submitPost } from "@/lib/posts/repository";
 import { submitUrls } from "@/lib/seo/indexnow";
@@ -46,6 +48,25 @@ export async function POST(request: Request, context: Context) {
         `${siteOrigin(request)}/posts/${post.slug}`,
         `${siteOrigin(request)}/posts`,
       ]);
+    } else if (post.status === "pending") {
+      const recipients = (process.env.ADMIN_EMAILS ?? "")
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean);
+      if (recipients.length > 0 && mailer.configured) {
+        const template = pendingModerationMail({
+          authorName: guard.user.displayName,
+          authorHandle: guard.user.handle,
+          title: post.title,
+          summary: post.summary,
+          queueUrl: `${siteOrigin(request)}/moderation`,
+        });
+        Promise.allSettled(
+          recipients.map((to) =>
+            mailer.send({ to, subject: template.subject, text: template.text }),
+          ),
+        ).catch(() => undefined);
+      }
     }
     return jsonOk({ post });
   } catch (error) {

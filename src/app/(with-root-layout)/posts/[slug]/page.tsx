@@ -6,6 +6,7 @@ import { PostBody } from "@/components/posts/post-body";
 import { PostCard } from "@/components/posts/post-card";
 import { PostComments } from "@/components/posts/post-comments";
 import { PostOwnerActions } from "@/components/posts/post-owner-actions";
+import { PostReactions } from "@/components/posts/post-reactions";
 import { CoverImage } from "@/components/posts/cover-image";
 import { Avatar } from "@/components/user/avatar";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
@@ -204,6 +205,8 @@ export default async function PostPage({ params }: Props) {
         </div>
 
         <PostBody html={post.bodyHtml ?? ""} />
+
+        <PostReactions postId={post.id} slug={post.slug} />
 
         <PostComments postId={post.id} slug={post.slug} />
 

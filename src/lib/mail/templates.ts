@@ -66,3 +66,21 @@ Your post "${options.title}" ${summary}.${reason}
 Read or edit it here: ${options.url}${footer()}`,
   };
 }
+
+export function pendingModerationMail(options: {
+  authorName: string;
+  authorHandle: string;
+  title: string;
+  summary: string;
+  queueUrl: string;
+}): MailTemplate {
+  return {
+    subject: `Post awaiting review: "${options.title}"`,
+    text: `${options.authorName} (@${options.authorHandle}) submitted a post for review:
+
+${options.title}
+${options.summary}
+
+Review it in the moderation queue: ${options.queueUrl}${footer()}`,
+  };
+}

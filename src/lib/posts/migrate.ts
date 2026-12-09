@@ -169,6 +169,24 @@ const DDL = [
   `CREATE INDEX IF NOT EXISTS ride_rsvps_slug
     ON ride_rsvps(ride_slug, status)`,
 
+  `CREATE TABLE IF NOT EXISTS submitted_workshops (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    area TEXT NOT NULL,
+    specialities TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(specialities)),
+    summary TEXT NOT NULL,
+    map_url TEXT,
+    author_id TEXT NOT NULL REFERENCES users(id),
+    status TEXT NOT NULL DEFAULT 'pending'
+      CHECK (status IN ('pending','published','rejected')),
+    moderation_note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS submitted_workshops_status
+    ON submitted_workshops(status, created_at)`,
+
   `CREATE TABLE IF NOT EXISTS rate_limits (
     key TEXT NOT NULL,
     window_start INTEGER NOT NULL,
