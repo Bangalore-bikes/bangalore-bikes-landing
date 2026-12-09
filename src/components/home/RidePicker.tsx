@@ -4,6 +4,14 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Compass } from "lucide-react";
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 export type PickerDestination = {
   name: string;
   slug: string;
@@ -57,9 +65,6 @@ export function RidePicker({
       .sort((a, b) => a.km - b.km);
   }, [items, maxIndex, month, kind]);
 
-  const field =
-    "min-h-11 rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-dixie";
-
   return (
     <div>
       <div className="flex flex-wrap items-end gap-3">
@@ -80,35 +85,46 @@ export function RidePicker({
             </button>
           ))}
         </div>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Month
-          <select
-            className={field}
-            value={month}
-            onChange={(event) => setMonth(Number(event.target.value))}
+        <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+          <span id="ride-picker-month-label">Month</span>
+          <Select
+            value={String(month)}
+            onValueChange={(value) => setMonth(Number(value))}
           >
-            {MONTHS.map((name, index) => (
-              <option key={name} value={index}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Type
-          <select
-            className={field}
-            value={kind}
-            onChange={(event) => setKind(event.target.value)}
-          >
-            <option value="all">Anything</option>
-            {kinds.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger
+              aria-labelledby="ride-picker-month-label"
+              className="min-h-11 w-[108px]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MONTHS.map((name, index) => (
+                <SelectItem key={name} value={String(index)}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+          <span id="ride-picker-type-label">Type</span>
+          <Select value={kind} onValueChange={setKind}>
+            <SelectTrigger
+              aria-labelledby="ride-picker-type-label"
+              className="min-h-11 min-w-[160px]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Anything</SelectItem>
+              {kinds.map((name) => (
+                <SelectItem key={name} value={name}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <p className="mt-5 text-sm text-muted-foreground" aria-live="polite">

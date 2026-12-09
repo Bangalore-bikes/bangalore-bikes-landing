@@ -20,6 +20,13 @@ import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { BengaluruArea, WorkshopEntry } from "@/data/workshops";
 import { useViewerState } from "@/hooks/use-viewer";
@@ -255,18 +262,21 @@ function WorkshopReviewsPanel({
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor={`rating-${workshopSlug}`}>Rating</Label>
-                <select
-                  id={`rating-${workshopSlug}`}
-                  value={rating}
-                  onChange={(event) => setRating(Number(event.target.value))}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                <Select
+                  value={String(rating)}
+                  onValueChange={(value) => setRating(Number(value))}
                 >
-                  {[5, 4, 3, 2, 1].map((value) => (
-                    <option key={value} value={value}>
-                      {value} / 5
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger id={`rating-${workshopSlug}`} className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[5, 4, 3, 2, 1].map((value) => (
+                      <SelectItem key={value} value={String(value)}>
+                        {value} / 5
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor={`bike-${workshopSlug}`}>Motorcycle serviced</Label>
@@ -518,18 +528,21 @@ export function WorkshopDirectory({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="suggest-area">Bengaluru area</Label>
-              <select
-                id="suggest-area"
+              <Select
                 value={newArea}
-                onChange={(e) => setNewArea(e.target.value as BengaluruArea)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                onValueChange={(value) => setNewArea(value as BengaluruArea)}
               >
-                {AREAS.filter((item) => item !== "All").map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="suggest-area" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {AREAS.filter((item) => item !== "All").map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

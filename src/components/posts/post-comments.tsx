@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { Avatar } from "@/components/user/avatar";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useViewerState } from "@/hooks/use-viewer";
 
 type Comment = {
@@ -150,29 +153,26 @@ export function PostComments({ postId, slug }: { postId: string; slug: string })
 
       {viewer ? (
         <form onSubmit={submit} className="mt-8 space-y-3">
-          <label htmlFor="comment-body" className="text-sm font-medium">
-            Add a comment
-          </label>
-          <textarea
+          <Label htmlFor="comment-body">Add a comment</Label>
+          <Textarea
             id="comment-body"
             value={text}
             onChange={(event) => setText(event.target.value)}
             maxLength={MAX}
             rows={4}
-            className="w-full rounded-lg border border-border bg-background p-3 outline-none focus-visible:ring-2 focus-visible:ring-dixie"
             placeholder="Share a tip, a question or how your ride went"
           />
           <div className="flex items-center justify-between gap-4">
             <span className="text-xs text-muted-foreground">
               {text.length}/{MAX} · plain text only
             </span>
-            <button
+            <Button
               type="submit"
               disabled={busy || !text.trim()}
-              className="min-h-11 rounded-md bg-dixie px-5 font-semibold text-black transition-opacity disabled:opacity-50"
+              className="min-h-11 bg-dixie font-semibold text-black hover:bg-dixie/90"
             >
               {busy ? "Posting…" : "Post comment"}
-            </button>
+            </Button>
           </div>
           {error && (
             <p role="alert" className="text-sm text-destructive">

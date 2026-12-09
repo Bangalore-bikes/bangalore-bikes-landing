@@ -141,7 +141,7 @@ export function WhatsAppImport({
                     >
                       <input
                         type="checkbox"
-                        className="mt-1 size-4 shrink-0 accent-primary"
+                        className="mt-1 size-4 shrink-0 rounded-sm accent-dixie focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dixie/40"
                         checked={selected.has(index)}
                         onChange={() => toggle(index)}
                       />
