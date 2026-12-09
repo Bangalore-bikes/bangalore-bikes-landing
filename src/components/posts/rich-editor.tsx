@@ -81,7 +81,7 @@ function ToolButton({
       onClick={onClick}
       className={cn(
         "inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40",
-        active && "bg-charcoal-900 text-white hover:bg-charcoal-900 hover:text-white dark:bg-dixie dark:text-black dark:hover:bg-dixie",
+        active && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground dark:bg-dixie dark:text-black dark:hover:bg-dixie",
       )}
     >
       {children}
@@ -204,8 +204,8 @@ export function RichEditor({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="sticky top-16 z-10 flex flex-wrap items-center gap-0.5 border-b bg-card/95 px-2 py-1.5 backdrop-blur">
+    <div className="rounded-xl border bg-card">
+      <div className="sticky top-16 z-10 flex flex-wrap items-center gap-0.5 rounded-t-xl border-b bg-card/95 px-2 py-1.5 backdrop-blur">
         <ToolButton
           label="Undo"
           disabled={!editor.can().chain().focus().undo().run()}

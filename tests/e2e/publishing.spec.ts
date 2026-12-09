@@ -117,9 +117,11 @@ test("author reviews an export, submits, and a moderator publishes it", async ({
   await expect(
     page.getByRole("textbox", { name: "Post body" }),
   ).toContainText("Meet at Hebbal at 7. Bring water.");
-  await expect(
-    page.getByRole("complementary", { name: "Preview" }),
-  ).toContainText("Meet at Hebbal at 7.");
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByRole("dialog", { name: "Post preview" })).toContainText(
+    "Meet at Hebbal at 7.",
+  );
+  await page.getByRole("button", { name: "Back to editor" }).click();
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(page).toHaveURL("/drafts");
   await expect(
