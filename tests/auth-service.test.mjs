@@ -282,3 +282,20 @@ test("ADMIN_EMAILS promotes an account when it confirms its address", async (t) 
   assert.equal(user.role, "moderator");
   assert.equal(user.trustLevel, 2);
 });
+
+test("resendVerification sends a fresh link for unverified accounts and ignores verified ones", async (t) => {
+  const { service, messages } = await setup(t);
+  await service.signUp({
+    email: "unverified@example.com",
+    password: PASSWORD,
+    displayName: "Unverified Rider",
+  });
+  assert.equal(messages.length, 1);
+
+  assert.equal(await service.resendVerification("unverified@example.com"), true);
+  assert.equal(messages.length, 2);
+
+  await service.verifyEmail(tokenFrom(messages[1]));
+  assert.equal(await service.resendVerification("unverified@example.com"), false);
+  assert.equal(messages.length, 2);
+});

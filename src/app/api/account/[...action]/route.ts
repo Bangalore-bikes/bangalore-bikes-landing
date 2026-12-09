@@ -82,10 +82,11 @@ export async function POST(
             ip: clientIp(request),
           });
         } catch (error) {
-          // An existing address must look exactly like a new one.
+          // An existing address must look identical; if unverified, resend confirmation.
           if (!(error instanceof AuthError) || error.code !== "EMAIL_TAKEN") {
             throw error;
           }
+          await service.resendVerification(stringField(body, "email"));
         }
         return jsonOk({
           ok: true,

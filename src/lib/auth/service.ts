@@ -144,9 +144,18 @@ export function createAuthService(options: {
     return issued.token;
   }
 
-  async function safeSend(to: string, subject: string, text: string) {
+  async function safeSend(
+    to: string,
+    subject: string,
+    text: string,
+  ): Promise<boolean> {
+    if (!mail.configured) {
+      await mail.send({ to, subject, text });
+      return false;
+    }
     try {
       await mail.send({ to, subject, text });
+      return true;
     } catch (error) {
       // A mail outage must not turn a valid account into a 500 the user cannot
       // act on. The verification link stays valid and can be resent.
@@ -154,6 +163,7 @@ export function createAuthService(options: {
         "Auth mail failed",
         error instanceof Error ? error.message : String(error),
       );
+      return false;
     }
   }
 
@@ -235,9 +245,35 @@ export function createAuthService(options: {
         url: `${baseUrl}/verify?token=${encodeURIComponent(issued.token)}`,
         hours: VERIFY_HOURS,
       });
-      await safeSend(user.email, template.subject, template.text);
+      const mailSent = await safeSend(user.email, template.subject, template.text);
 
-      return { user: toSessionUser(user), mailSent: mail.configured };
+      return { user: toSessionUser(user), mailSent };
+    },
+
+    /** Issues a fresh confirmation email if an unverified account tries signing up again. */
+    async resendVerification(rawEmail: string): Promise<boolean> {
+      const email = normalizeEmail(rawEmail);
+      if (!EMAIL.test(email)) return false;
+      const user = await findUserByEmail(client, email);
+      if (!user || user.emailVerifiedAt || user.disabledAt) return false;
+      await throttle(`verify-resend:${hashToken(email).slice(0, 32)}`, 3, 900);
+      const issued = createToken();
+      const createdAt = now();
+      await insertEmailToken(client, {
+        userId: user.id,
+        purpose: "verify",
+        tokenHash: issued.hash,
+        createdAt: createdAt.toISOString(),
+        expiresAt: new Date(
+          createdAt.getTime() + VERIFY_HOURS * 60 * 60 * 1000,
+        ).toISOString(),
+      });
+      const template = verificationMail({
+        displayName: user.displayName,
+        url: `${baseUrl}/verify?token=${encodeURIComponent(issued.token)}`,
+        hours: VERIFY_HOURS,
+      });
+      return safeSend(user.email, template.subject, template.text);
     },
 
     /** Single use, and a success also signs the author in. */
