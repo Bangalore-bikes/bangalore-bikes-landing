@@ -344,7 +344,7 @@ export function AdminDashboard({ actor }: { actor: string }) {
                 <input
                   id="record-published"
                   type="checkbox"
-                  className="size-5 accent-current"
+                  className="size-5 rounded-sm accent-dixie focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dixie/40"
                   checked={published}
                   onChange={(event) => setPublished(event.target.checked)}
                 />

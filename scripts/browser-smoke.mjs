@@ -498,9 +498,23 @@ try {
       ),
     "destination reset",
   );
-  await evaluate(
-    `const type = document.querySelectorAll('select')[0]; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(type, 'Water fall'); type.dispatchEvent(new Event('change', {bubbles:true})); const distance = document.querySelectorAll('select')[1]; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(distance, '150'); distance.dispatchEvent(new Event('change', {bubbles:true}))`,
-  );
+  const selectOptionByText = async (comboboxIndex, optionText) => {
+    await evaluate(
+      `(() => { const el = document.querySelectorAll('[role="combobox"]')[${comboboxIndex}]; el.focus(); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`,
+    );
+    await waitFor(
+      () =>
+        evaluate(
+          `Array.from(document.querySelectorAll('[role="option"]')).some(o => o.textContent.trim() === ${JSON.stringify(optionText)})`,
+        ),
+      "select option visible: " + optionText,
+    );
+    await evaluate(
+      `Array.from(document.querySelectorAll('[role="option"]')).find(o => o.textContent.trim() === ${JSON.stringify(optionText)}).click()`,
+    );
+  };
+  await selectOptionByText(0, "Water fall");
+  await selectOptionByText(1, "Up to 150 km");
   await waitFor(
     () =>
       evaluate(

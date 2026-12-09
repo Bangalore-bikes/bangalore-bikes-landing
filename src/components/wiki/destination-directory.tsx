@@ -17,6 +17,13 @@ import {
 import { siteOrigin } from "@/lib/siteMetadata";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function DestinationDirectory({
   entries,
@@ -123,8 +130,6 @@ export function DestinationDirectory({
         ". Historical source notes are included.",
     );
   };
-  const selectStyle =
-    "mt-2 min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring";
   return (
     <section aria-labelledby="destination-list-title">
       <h2 id="destination-list-title" className="text-2xl font-semibold">
@@ -151,40 +156,44 @@ export function DestinationDirectory({
           <label htmlFor={formId + "-kind"} className="text-sm font-medium">
             Source type
           </label>
-          <select
-            id={formId + "-kind"}
+          <Select
             value={kind}
-            onChange={(event) =>
-              changeFilters({ ...filters, kind: event.target.value })
-            }
-            className={selectStyle}
+            onValueChange={(value) => changeFilters({ ...filters, kind: value })}
           >
-            <option value="All">All types</option>
-            {kinds.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id={formId + "-kind"} className="mt-2 min-h-11 w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All types</SelectItem>
+              {kinds.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div>
           <label htmlFor={formId + "-distance"} className="text-sm font-medium">
             Listed distance
           </label>
-          <select
-            id={formId + "-distance"}
+          <Select
             value={distance}
-            onChange={(event) =>
-              changeFilters({ ...filters, distance: event.target.value })
+            onValueChange={(value) =>
+              changeFilters({ ...filters, distance: value })
             }
-            className={selectStyle}
           >
-            <option value="all">Any distance</option>
-            <option value="100">Up to 100 km</option>
-            <option value="150">Up to 150 km</option>
-            <option value="300">Up to 300 km</option>
-            <option value="600">Up to 600 km</option>
-          </select>
+            <SelectTrigger id={formId + "-distance"} className="mt-2 min-h-11 w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any distance</SelectItem>
+              <SelectItem value="100">Up to 100 km</SelectItem>
+              <SelectItem value="150">Up to 150 km</SelectItem>
+              <SelectItem value="300">Up to 300 km</SelectItem>
+              <SelectItem value="600">Up to 600 km</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
       <div className="my-6 flex min-h-11 flex-wrap items-center justify-between gap-3">

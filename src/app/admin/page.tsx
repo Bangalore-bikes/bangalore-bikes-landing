@@ -130,8 +130,9 @@ export default async function AdminPage() {
         <h2 className="text-xl font-semibold">Moderators only</h2>
         <p className="max-w-prose leading-relaxed">
           Signed in as <strong>@{viewer.handle}</strong>, which is a standard rider
-          account. Ask an owner to include your email in <code>ADMIN_EMAILS</code>{" "}
-          to unlock content administration.
+          account. Ask a site owner to promote your verified account to Moderator
+          in Moderation, or include your email in <code>ADMIN_EMAILS</code>, to
+          unlock content administration.
         </p>
       </div>
     </Frame>
