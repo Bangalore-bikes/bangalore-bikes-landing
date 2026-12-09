@@ -6,7 +6,8 @@ import {
   destinationPath,
   destinationSlugIndex,
 } from "@/lib/destinations";
-import { getArticles, getRides } from "@/lib/content-source";
+import { getArticles } from "@/lib/content-source";
+import { getMergedRides } from "@/lib/rides/merged";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { listPublished, type PostRow } from "@/lib/posts/repository";
 import {
@@ -19,7 +20,7 @@ export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isPreviewDeployment) return [];
-  const [articles, rides] = await Promise.all([getArticles(), getRides()]);
+  const [articles, rides] = await Promise.all([getArticles(), getMergedRides()]);
 
   // The community database is optional; an unconfigured deployment simply has
   // no rider posts to list.

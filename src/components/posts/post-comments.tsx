@@ -9,7 +9,13 @@ type Comment = {
   id: string;
   body: string;
   createdAt: string;
-  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+    bikeFlair?: string | null;
+  };
 };
 type Viewer = { id: string; role: string } | null;
 
@@ -105,6 +111,11 @@ export function PostComments({ postId, slug }: { postId: string; slug: string })
                 >
                   {comment.author.displayName}
                 </Link>
+                {comment.author.bikeFlair && (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground">
+                    {comment.author.bikeFlair}
+                  </span>
+                )}
                 <time className="text-muted-foreground" dateTime={comment.createdAt}>
                   {when(comment.createdAt)}
                 </time>

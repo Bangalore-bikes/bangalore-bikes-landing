@@ -19,6 +19,7 @@ const routes = [
   "/destinations",
   "/maintenance",
   "/maintenance/garages",
+  "/maintenance/manuals",
   "/maintenance/sos",
   ...guideRoutes,
 ];
@@ -30,6 +31,7 @@ const indexed = [
   "/destinations",
   "/maintenance",
   "/maintenance/garages",
+  "/maintenance/manuals",
   ...guideRoutes,
 ];
 const htmlFor = (path) =>

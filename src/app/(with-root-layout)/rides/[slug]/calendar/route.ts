@@ -1,4 +1,4 @@
-import { getRides } from "@/lib/content-source";
+import { getMergedRides } from "@/lib/rides/merged";
 import { createRideCalendarResponse } from "@/lib/rides";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +8,6 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
-  const rides = await getRides();
+  const rides = await getMergedRides();
   return createRideCalendarResponse(rides, slug, new Date());
 }

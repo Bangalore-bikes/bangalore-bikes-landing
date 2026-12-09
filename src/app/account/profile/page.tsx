@@ -50,6 +50,8 @@ export default async function ProfileSettingsPage() {
             handle: user.handle,
             displayName: user.displayName,
             bio: user.bio,
+            bikeFlair: user.bikeFlair,
+            ridingArea: user.ridingArea,
             avatarUrl: user.avatarUrl,
           }}
         />

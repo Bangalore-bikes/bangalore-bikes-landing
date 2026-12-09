@@ -15,6 +15,15 @@ export function readingMinutes(markdown: string): number {
   return Math.max(1, Math.round(words / 220));
 }
 
+export const POST_TOPICS = [
+  "ride-report",
+  "route-review",
+  "bike-review",
+  "gear-review",
+  "workshop-note",
+  "breakfast-ride",
+] as const;
+
 export function tagLabel(tag: string): string {
   return tag
     .split("-")

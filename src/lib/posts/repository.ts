@@ -16,6 +16,7 @@ export type PostAuthor = {
   handle: string;
   displayName: string;
   avatarUrl: string | null;
+  bikeFlair?: string | null;
   trustLevel: number;
 };
 
@@ -136,6 +137,8 @@ function authorOf(row: SqlResult["rows"][number]): PostAuthor | null {
     displayName: String(row.author_display_name ?? handle),
     avatarUrl:
       row.author_avatar_url == null ? null : String(row.author_avatar_url),
+    bikeFlair:
+      row.author_bike_flair == null ? null : String(row.author_bike_flair),
     trustLevel: Number(row.author_trust_level ?? 0),
   };
 }
@@ -627,6 +630,7 @@ export async function moderatePost(
 
 const READ_SELECT = `SELECT ${COLUMNS}, u.handle AS author_handle,
     u.display_name AS author_display_name, u.avatar_url AS author_avatar_url,
+    u.bike_flair AS author_bike_flair,
     u.trust_level AS author_trust_level, p.author_id AS author_id
   FROM posts p JOIN users u ON u.id = p.author_id`;
 
@@ -661,7 +665,7 @@ export async function getPostBySlug(
 
 export async function listPublished(
   client: SqlClient,
-  options: { limit?: number; offset?: number; tag?: string } = {},
+  options: { limit?: number; offset?: number; tag?: string; query?: string } = {},
 ): Promise<PostRow[]> {
   const limit = options.limit ?? 20;
   const offset = options.offset ?? 0;
@@ -672,14 +676,27 @@ export async function listPublished(
     invalid("Offset must not be negative");
 
   const tag = options.tag?.trim();
+  const q = options.query?.trim().toLowerCase();
+  const clauses: string[] = ["p.status = 'published'"];
+  const args: SqlValue[] = [];
+  if (tag) {
+    clauses.push("EXISTS (SELECT 1 FROM json_each(p.tags) WHERE value = ?)");
+    args.push(tag);
+  }
+  if (q) {
+    const escaped = q.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+    clauses.push("LOWER(p.search_text) LIKE ? ESCAPE '\\'");
+    args.push(`%${escaped}%`);
+  }
+  args.push(limit, offset);
+
   const result = await client.execute(
     statement(
       `${READ_SELECT}
-       WHERE p.status = 'published'
-         ${tag ? "AND EXISTS (SELECT 1 FROM json_each(p.tags) WHERE value = ?)" : ""}
+       WHERE ${clauses.join(" AND ")}
        ORDER BY p.published_at DESC, p.id DESC
        LIMIT ? OFFSET ?`,
-      tag ? [tag, limit, offset] : [limit, offset],
+      args,
     ),
   );
   return result.rows.map((row) => toPost(row, authorOf(row)));

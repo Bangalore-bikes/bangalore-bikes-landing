@@ -17,6 +17,8 @@ const DDL = [
     display_name TEXT NOT NULL,
     bio TEXT,
     avatar_url TEXT,
+    bike_flair TEXT,
+    riding_area TEXT,
     role TEXT NOT NULL DEFAULT 'rider' CHECK (role IN ('rider','moderator')),
     trust_level INTEGER NOT NULL DEFAULT 0 CHECK (trust_level BETWEEN 0 AND 2),
     approved_count INTEGER NOT NULL DEFAULT 0,
@@ -125,12 +127,47 @@ const DDL = [
     rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
     body TEXT NOT NULL,
     visit_month TEXT,
+    bike_model TEXT,
     status TEXT NOT NULL DEFAULT 'pending'
       CHECK (status IN ('pending','published','rejected')),
     created_at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS workshop_reviews_slug
     ON workshop_reviews(workshop_slug, status)`,
+
+  `CREATE TABLE IF NOT EXISTS community_rides (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    starts_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL,
+    meeting_point TEXT NOT NULL,
+    destination TEXT NOT NULL,
+    distance_km INTEGER NOT NULL CHECK (distance_km > 0),
+    pace TEXT NOT NULL,
+    directions_url TEXT,
+    discussion_url TEXT,
+    author_id TEXT NOT NULL REFERENCES users(id),
+    status TEXT NOT NULL DEFAULT 'scheduled'
+      CHECK (status IN ('scheduled','cancelled')),
+    cancellation_reason TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS community_rides_starts
+    ON community_rides(status, starts_at)`,
+
+  `CREATE TABLE IF NOT EXISTS ride_rsvps (
+    ride_slug TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK (status IN ('going','interested')),
+    bike TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (ride_slug, user_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS ride_rsvps_slug
+    ON ride_rsvps(ride_slug, status)`,
 
   `CREATE TABLE IF NOT EXISTS rate_limits (
     key TEXT NOT NULL,
@@ -176,6 +213,21 @@ const FTS_DDL = `CREATE VIRTUAL TABLE IF NOT EXISTS posts_fts USING fts5(
 
 export type MigrationReport = { fts: boolean };
 
+async function ensureColumn(
+  client: SqlClient,
+  table: "users" | "workshop_reviews",
+  column: string,
+  definition: string,
+): Promise<void> {
+  const info = await client.execute({ sql: `PRAGMA table_info(${table})` });
+  const hasColumn = info.rows.some((row) => String(row.name) === column);
+  if (!hasColumn) {
+    await client.execute({
+      sql: `ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`,
+    });
+  }
+}
+
 export async function migratePosts(
   client: SqlClient,
 ): Promise<MigrationReport> {
@@ -183,6 +235,9 @@ export async function migratePosts(
     DDL.map((sql) => ({ sql })),
     "write",
   );
+  await ensureColumn(client, "users", "bike_flair", "TEXT");
+  await ensureColumn(client, "users", "riding_area", "TEXT");
+  await ensureColumn(client, "workshop_reviews", "bike_model", "TEXT");
   await client.execute({
     sql: "CREATE INDEX IF NOT EXISTS rate_limits_expiry ON rate_limits(window_start)",
   });

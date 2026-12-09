@@ -16,6 +16,8 @@ type ProfileUser = {
   handle: string;
   displayName: string;
   bio: string | null;
+  bikeFlair: string | null;
+  ridingArea: string | null;
   avatarUrl: string | null;
 };
 
@@ -29,6 +31,8 @@ export function ProfileForm({ user }: { user: ProfileUser }) {
   const router = useRouter();
   const [displayName, setDisplayName] = useState(user.displayName);
   const [bio, setBio] = useState(user.bio ?? "");
+  const [bikeFlair, setBikeFlair] = useState(user.bikeFlair ?? "");
+  const [ridingArea, setRidingArea] = useState(user.ridingArea ?? "");
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? "");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -46,6 +50,8 @@ export function ProfileForm({ user }: { user: ProfileUser }) {
         body: JSON.stringify({
           displayName,
           bio,
+          bikeFlair,
+          ridingArea,
           ...(avatarUrl.trim() ? { avatarUrl: avatarUrl.trim() } : { avatarUrl: "" }),
         }),
       });
@@ -56,6 +62,8 @@ export function ProfileForm({ user }: { user: ProfileUser }) {
       }
       setDisplayName(data.user.displayName);
       setBio(data.user.bio ?? "");
+      setBikeFlair(data.user.bikeFlair ?? "");
+      setRidingArea(data.user.ridingArea ?? "");
       setAvatarUrl(data.user.avatarUrl ?? "");
       setStatus("Saved");
       window.dispatchEvent(new Event(VIEWER_UPDATED));
@@ -132,6 +140,40 @@ export function ProfileForm({ user }: { user: ProfileUser }) {
             required
             onChange={(event) => setDisplayName(event.target.value)}
           />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between">
+              <Label htmlFor="bikeFlair">Motorcycle flair</Label>
+              <span className="text-xs text-muted-foreground">{bikeFlair.trim().length}/60</span>
+            </div>
+            <Input
+              id="bikeFlair"
+              className="h-11"
+              value={bikeFlair}
+              maxLength={60}
+              onChange={(event) => setBikeFlair(event.target.value)}
+              placeholder="e.g. 2024 Himalayan 450"
+            />
+            <p className="text-xs text-muted-foreground">
+              Shown beside your name on posts, comments and workshop reviews.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between">
+              <Label htmlFor="ridingArea">Bengaluru area (optional)</Label>
+              <span className="text-xs text-muted-foreground">{ridingArea.trim().length}/40</span>
+            </div>
+            <Input
+              id="ridingArea"
+              className="h-11"
+              value={ridingArea}
+              maxLength={40}
+              onChange={(event) => setRidingArea(event.target.value)}
+              placeholder="e.g. Indiranagar / Jayanagar"
+            />
+          </div>
         </div>
 
         <div className="space-y-2">

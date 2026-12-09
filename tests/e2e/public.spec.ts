@@ -11,6 +11,7 @@ for (const path of [
   "/blogs",
   "/maintenance",
   "/maintenance/garages",
+  "/maintenance/manuals",
   "/maintenance/sos",
   "/contact",
   "/login",
@@ -100,4 +101,16 @@ test("confirmed ride details and calendar export match the ride fixture", async 
   expect(calendar.status()).toBe(200);
   expect(calendar.headers()["content-type"]).toContain("text/calendar");
   expect(await calendar.text()).toContain("SUMMARY:Test breakfast ride");
+});
+
+test("manufacturer manuals directory searches and filters cleanly", async ({
+  page,
+}) => {
+  await page.goto("/maintenance/manuals");
+  const search = page.getByRole("searchbox");
+  await search.fill("Himalayan");
+  await expect(page.getByText("1 manufacturer listed")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Royal Enfield" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.getByText("17 manufacturers listed")).toBeVisible();
 });

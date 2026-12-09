@@ -1,0 +1,478 @@
+"use client";
+
+import { ExternalLink, MapPin, MessageSquarePlus, Search, Star, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+
+import { Avatar } from "@/components/user/avatar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import type { BengaluruArea, WorkshopEntry } from "@/data/workshops";
+import type { WorkshopReviewRow, WorkshopReviewSummary } from "@/lib/workshops/reviews";
+
+const AREAS: Array<"All" | BengaluruArea> = [
+  "All",
+  "South / JP Nagar & Jayanagar",
+  "South-East / HSR & Koramangala",
+  "East / Whitefield",
+];
+
+function formatReviewDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(iso));
+}
+
+function WorkshopReviewsPanel({
+  workshopSlug,
+  workshopName,
+  onSummaryChange,
+}: {
+  workshopSlug: string;
+  workshopName: string;
+  onSummaryChange: (summary: WorkshopReviewSummary) => void;
+}) {
+  const endpoint = `/api/workshops/${workshopSlug}/reviews`;
+  const [reviews, setReviews] = useState<WorkshopReviewRow[] | null>(null);
+  const [viewer, setViewer] = useState<{ id: string; role: string } | null>(null);
+  const [enabled, setEnabled] = useState(true);
+  const [rating, setRating] = useState(5);
+  const [bikeModel, setBikeModel] = useState("");
+  const [visitMonth, setVisitMonth] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const syncSummary = useCallback(
+    (rows: WorkshopReviewRow[]) => {
+      if (rows.length === 0) {
+        onSummaryChange({ workshopSlug, count: 0, averageRating: 0 });
+        return;
+      }
+      const total = rows.reduce((sum, item) => sum + item.rating, 0);
+      onSummaryChange({
+        workshopSlug,
+        count: rows.length,
+        averageRating: Math.round((total / rows.length) * 10) / 10,
+      });
+    },
+    [onSummaryChange, workshopSlug],
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetch(endpoint, { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        const rows = (data.reviews ?? []) as WorkshopReviewRow[];
+        setReviews(rows);
+        setViewer(data.viewer ?? null);
+        setEnabled(data.enabled !== false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setReviews([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [endpoint]);
+
+  async function submitReview(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rating,
+          bikeModel: bikeModel.trim() || undefined,
+          visitMonth: visitMonth.trim() || undefined,
+          body: body.trim(),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data.message ?? "Could not save your review.");
+        return;
+      }
+      const rows = (data.reviews ?? []) as WorkshopReviewRow[];
+      setReviews(rows);
+      syncSummary(rows);
+      setBody("");
+      setBikeModel("");
+      setVisitMonth("");
+      setRating(5);
+    } catch {
+      setError("Network error while saving review. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeReview(reviewId: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `${endpoint}?reviewId=${encodeURIComponent(reviewId)}`,
+        { method: "DELETE" },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data.message ?? "Could not delete the review.");
+        return;
+      }
+      const rows = (data.reviews ?? []) as WorkshopReviewRow[];
+      setReviews(rows);
+      syncSummary(rows);
+    } catch {
+      setError("Network error while deleting review. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 space-y-5 border-t border-border pt-5">
+      {reviews === null ? (
+        <p className="text-sm text-muted-foreground">Loading rider experiences…</p>
+      ) : reviews.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          No website rider reviews for {workshopName} yet. Share yours below after a visit.
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {reviews.map((review) => (
+            <li
+              key={review.id}
+              className="space-y-2 rounded-lg border border-border bg-background/60 p-4"
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <Avatar
+                  name={review.author.displayName}
+                  handle={review.author.handle}
+                  src={review.author.avatarUrl}
+                  size="xs"
+                />
+                <Link
+                  href={`/writers/${review.author.handle}`}
+                  className="font-medium hover:underline"
+                >
+                  {review.author.displayName}
+                </Link>
+                {review.author.bikeFlair && (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground">
+                    {review.author.bikeFlair}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1 font-semibold text-foreground tabular-nums">
+                  <Star className="size-3.5 fill-dixie text-dixie" aria-hidden="true" />
+                  {review.rating}/5
+                </span>
+                {review.bikeModel && (
+                  <span className="text-muted-foreground">Bike: {review.bikeModel}</span>
+                )}
+                {review.visitMonth && (
+                  <span className="text-muted-foreground">Visited {review.visitMonth}</span>
+                )}
+                <time className="text-muted-foreground" dateTime={review.createdAt}>
+                  {formatReviewDate(review.createdAt)}
+                </time>
+                {viewer && (viewer.id === review.author.id || viewer.role === "moderator") && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void removeReview(review.id)}
+                    className="ml-auto inline-flex items-center gap-1 text-muted-foreground hover:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    <span>Delete</span>
+                  </button>
+                )}
+              </div>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">{review.body}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {enabled &&
+        (viewer ? (
+          <form onSubmit={submitReview} className="space-y-4 rounded-lg border border-border p-4">
+            <p className="text-sm font-medium">Share your experience at {workshopName}</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor={`rating-${workshopSlug}`}>Rating</Label>
+                <select
+                  id={`rating-${workshopSlug}`}
+                  value={rating}
+                  onChange={(event) => setRating(Number(event.target.value))}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {[5, 4, 3, 2, 1].map((value) => (
+                    <option key={value} value={value}>
+                      {value} / 5
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`bike-${workshopSlug}`}>Motorcycle serviced</Label>
+                <Input
+                  id={`bike-${workshopSlug}`}
+                  value={bikeModel}
+                  maxLength={60}
+                  onChange={(event) => setBikeModel(event.target.value)}
+                  placeholder="e.g. Interceptor 650"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`visit-${workshopSlug}`}>Visit month</Label>
+                <Input
+                  id={`visit-${workshopSlug}`}
+                  value={visitMonth}
+                  maxLength={24}
+                  onChange={(event) => setVisitMonth(event.target.value)}
+                  placeholder="e.g. Nov 2026"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor={`body-${workshopSlug}`}>What work was done and how was it?</Label>
+              <Textarea
+                id={`body-${workshopSlug}`}
+                value={body}
+                rows={3}
+                maxLength={1200}
+                onChange={(event) => setBody(event.target.value)}
+                placeholder="Mention diagnostics, communication, estimate clarity and work quality (20+ chars)."
+              />
+            </div>
+
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+
+            <Button type="submit" disabled={busy || body.trim().length < 20} className="min-h-10">
+              {busy ? "Posting…" : "Post workshop review"}
+            </Button>
+          </form>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            <Link
+              href="/login?next=/maintenance/garages"
+              className="font-medium underline underline-offset-4"
+            >
+              Sign in
+            </Link>{" "}
+            to share your workshop review or service experience.
+          </p>
+        ))}
+    </div>
+  );
+}
+
+export function WorkshopDirectory({
+  workshops,
+  initialSummaries,
+}: {
+  workshops: readonly WorkshopEntry[];
+  initialSummaries: Record<string, WorkshopReviewSummary>;
+}) {
+  const searchId = useId();
+  const [query, setQuery] = useState("");
+  const [area, setArea] = useState<"All" | BengaluruArea>("All");
+  const [openSlug, setOpenSlug] = useState<string | null>(workshops[0]?.slug ?? null);
+  const [summaries, setSummaries] =
+    useState<Record<string, WorkshopReviewSummary>>(initialSummaries);
+
+  const updateSummary = useCallback((summary: WorkshopReviewSummary) => {
+    setSummaries((prev) => ({ ...prev, [summary.workshopSlug]: summary }));
+  }, []);
+
+  const normalized = query.trim().toLocaleLowerCase("en");
+  const visible = workshops.filter((workshop) => {
+    const matchesArea = area === "All" || workshop.area === area;
+    if (!matchesArea) return false;
+    if (!normalized) return true;
+    const text = [
+      workshop.name,
+      workshop.area,
+      workshop.summary,
+      ...workshop.specialities,
+    ]
+      .join(" ")
+      .toLocaleLowerCase("en");
+    return text.includes(normalized);
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <div className="max-w-md space-y-2">
+          <label htmlFor={searchId} className="block text-sm font-medium">
+            Search workshop, area or speciality
+          </label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              id={searchId}
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Try HSR, Royal Enfield, ABS..."
+              className="min-h-11 pl-9"
+            />
+          </div>
+        </div>
+
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Bengaluru area</legend>
+          <div className="flex flex-wrap gap-2">
+            {AREAS.map((item) => (
+              <Button
+                key={item}
+                type="button"
+                variant={area === item ? "secondary" : "outline"}
+                className="min-h-10"
+                aria-pressed={area === item}
+                onClick={() => setArea(item)}
+              >
+                {item === "All" ? "All areas" : item}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+
+      <p role="status" aria-live="polite" className="border-b border-border pb-3 text-sm text-muted-foreground">
+        {visible.length} {visible.length === 1 ? "workshop" : "workshops"} listed
+      </p>
+
+      {visible.length === 0 ? (
+        <div className="rounded-xl border bg-card p-8 text-center">
+          <h3 className="text-lg font-semibold">No matching workshops</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Clear your search or choose another area of Bengaluru.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {visible.map((workshop) => {
+            const summary = summaries[workshop.slug];
+            const isOpen = openSlug === workshop.slug;
+            return (
+              <article
+                key={workshop.slug}
+                className="rounded-xl border border-border bg-card p-5 sm:p-6"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <h3 className="text-2xl font-semibold tracking-tight">{workshop.name}</h3>
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="size-3.5" aria-hidden="true" />
+                        {workshop.area}
+                      </span>
+                      <span>· {workshop.attribution}</span>
+                    </p>
+                  </div>
+
+                  <div className="text-sm font-medium tabular-nums">
+                    {summary && summary.count > 0 ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1">
+                        <Star className="size-3.5 fill-dixie text-dixie" aria-hidden="true" />
+                        {summary.averageRating}/5 ({summary.count}{" "}
+                        {summary.count === 1 ? "review" : "reviews"})
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">No rider reviews yet</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {workshop.specialities.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-md border border-border px-2.5 py-0.5 text-xs text-muted-foreground"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                <p className="mt-4 leading-relaxed">{workshop.summary}</p>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {workshop.disclaimer}
+                </p>
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-10 gap-2"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenSlug(isOpen ? null : workshop.slug)}
+                  >
+                    <MessageSquarePlus className="size-4" aria-hidden="true" />
+                    <span>
+                      {isOpen ? "Hide reviews" : "Reviews & share experience"}
+                    </span>
+                  </Button>
+
+                  {workshop.mapUrl && (
+                    <a
+                      href={workshop.mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center gap-1 underline underline-offset-4"
+                    >
+                      <span>Map linked by the author</span>
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+
+                  {workshop.sourceUrl && (
+                    <a
+                      href={workshop.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                    >
+                      <span>{workshop.sourceLabel ?? "Original discussion"}</span>
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+
+                {isOpen && (
+                  <WorkshopReviewsPanel
+                    workshopSlug={workshop.slug}
+                    workshopName={workshop.name}
+                    onSummaryChange={updateSummary}
+                  />
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

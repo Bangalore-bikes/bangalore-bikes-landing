@@ -182,9 +182,11 @@ export function llmsTxt(options: {
     `- [Community handbook](${origin}/wiki): every guide in one place.`,
     `- [Destinations](${origin}/destinations): searchable archive of day-ride destinations with distances.`,
     `- Destination pages: every archive record has its own page at ${origin}/destinations/<slug>.`,
-    `- [Rider posts](${origin}/posts): ride reports and maintenance notes written by members.`,
-    `- [Community rides](${origin}/rides): organizer-confirmed ride plans with calendar downloads.`,
+    `- [Rider posts](${origin}/posts): ride reports, bike/gear reviews and maintenance notes written by members.`,
+    `- [Community rides](${origin}/rides): organizer-confirmed and community-posted ride plans with calendar downloads.`,
     `- [Motorcycle maintenance](${origin}/maintenance): workshop notes and preparation checklists.`,
+    `- [Bengaluru workshops](${origin}/maintenance/garages): community-cited garages and rider reviews.`,
+    `- [Manufacturer owner manuals](${origin}/maintenance/manuals): official India motorcycle and EV manual portals.`,
     `- [The community](${origin}/join): where the group meets and how to join.`,
   ];
 
