@@ -6,12 +6,21 @@ import { normalizeProfileInput, profileInputSchema } from "../src/lib/auth/profi
 import {
   createSession,
   findSessionByTokenHash,
+  findUserById,
   insertUser,
   listUsersForModeration,
+  markEmailVerified,
   updateUserModeration,
   updateUserProfile,
 } from "../src/lib/auth/repository.ts";
 import { pendingModerationMail } from "../src/lib/mail/templates.ts";
+import {
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  notifyModerators,
+  notifyUser,
+} from "../src/lib/notifications.ts";
 import { migratePosts } from "../src/lib/posts/migrate.ts";
 import { createDraft, submitPost } from "../src/lib/posts/repository.ts";
 import { getPostReactionState, toggleUsefulReaction } from "../src/lib/posts/reactions.ts";
@@ -367,4 +376,93 @@ test("post reactions toggle useful count and moderation user controls enforce gu
       .split("\n")
       .includes("Review it in the moderation queue: https://example.test/moderation"),
   );
+});
+
+test("team role assignment protects ADMIN_EMAILS owners and notifications track unread state", async (t) => {
+  const client = setupDb(t);
+  await migratePosts(client);
+
+  const owner = await insertUser(client, {
+    email: "owner@example.test",
+    passwordHash: "hash",
+    handle: "owner-user",
+    displayName: "Owner User",
+    role: "moderator",
+    trustLevel: 2,
+    createdAt: new Date().toISOString(),
+  });
+  await markEmailVerified(client, owner.id, new Date().toISOString(), "moderator");
+
+  const helper = await insertUser(client, {
+    email: "helper@example.test",
+    passwordHash: "hash",
+    handle: "helper-user",
+    displayName: "Helper User",
+    createdAt: new Date().toISOString(),
+  });
+  await markEmailVerified(client, helper.id, new Date().toISOString());
+
+  const ownerEmails = ["owner@example.test"];
+
+  await updateUserModeration(client, {
+    targetUserId: helper.id,
+    actorUserId: owner.id,
+    action: "make-moderator",
+    ownerEmails,
+  });
+  let promoted = await findUserById(client, helper.id);
+  assert.equal(promoted?.role, "moderator");
+
+  await assert.rejects(() =>
+    updateUserModeration(client, {
+      targetUserId: owner.id,
+      actorUserId: helper.id,
+      action: "remove-moderator",
+      ownerEmails,
+    }),
+  );
+
+  await updateUserModeration(client, {
+    targetUserId: helper.id,
+    actorUserId: owner.id,
+    action: "remove-moderator",
+    ownerEmails,
+  });
+  promoted = await findUserById(client, helper.id);
+  assert.equal(promoted?.role, "rider");
+
+  await notifyModerators(client, {
+    kind: "moderation",
+    title: "Pending post check",
+    href: "/moderation",
+  });
+  await notifyUser(client, {
+    userId: helper.id,
+    kind: "comment",
+    title: "New reply on your post",
+    body: "Great ride report",
+    href: "/posts/test",
+  });
+
+  const ownerFeed = await listNotifications(client, owner.id);
+  assert.equal(ownerFeed.unreadCount, 1);
+  assert.equal(ownerFeed.notifications[0].title, "Pending post check");
+
+  let helperFeed = await listNotifications(client, helper.id);
+  assert.equal(helperFeed.unreadCount, 1);
+  await markNotificationRead(client, {
+    id: helperFeed.notifications[0].id,
+    userId: helper.id,
+  });
+  helperFeed = await listNotifications(client, helper.id);
+  assert.equal(helperFeed.unreadCount, 0);
+
+  await notifyUser(client, {
+    userId: helper.id,
+    kind: "rsvp",
+    title: "Someone joined your ride",
+    href: "/rides/test",
+  });
+  await markAllNotificationsRead(client, helper.id);
+  assert.equal((await listNotifications(client, helper.id)).unreadCount, 0);
 });

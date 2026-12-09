@@ -4,6 +4,7 @@ import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
 import { mailer } from "@/lib/mail";
 import { moderationMail } from "@/lib/mail/templates";
+import { notifyUser } from "@/lib/notifications";
 import { revalidatePost } from "@/lib/posts/revalidate";
 import { moderatePost, type ModerationAction } from "@/lib/posts/repository";
 import { submitUrls } from "@/lib/seo/indexnow";
@@ -55,6 +56,19 @@ export async function POST(request: Request, context: Context) {
         `${siteOrigin(request)}/posts`,
       ]);
     }
+
+    await notifyUser(client, {
+      userId: post.authorId,
+      kind: "moderation",
+      title:
+        post.status === "published"
+          ? `Your post "${post.title}" is now live`
+          : post.status === "unpublished"
+            ? `Your post "${post.title}" was unpublished`
+            : `Revision needed on "${post.title}"`,
+      body: post.moderationNote,
+      href: post.status === "published" ? `/posts/${post.slug}` : `/write?id=${post.id}`,
+    }).catch(() => undefined);
 
     // Best effort: the decision stands even if the notification cannot be sent.
     const author = await findUserById(client, post.authorId);

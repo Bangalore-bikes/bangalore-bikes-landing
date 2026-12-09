@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireModerator } from "@/lib/auth/guards";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
+import { notifyUser } from "@/lib/notifications";
 import { moderateWorkshop } from "@/lib/workshops/submissions";
 
 export const runtime = "nodejs";
@@ -26,11 +27,20 @@ export async function POST(request: Request, context: Context) {
 
   const { id } = await context.params;
   try {
-    await moderateWorkshop(client, {
+    const decision = await moderateWorkshop(client, {
       id,
       action,
       note: typeof body?.note === "string" ? body.note : null,
     });
+    await notifyUser(client, {
+      userId: decision.authorId,
+      kind: "workshop",
+      title:
+        decision.status === "published"
+          ? `Workshop "${decision.name}" is now listed`
+          : `Workshop "${decision.name}" was not approved`,
+      href: "/maintenance/garages",
+    }).catch(() => undefined);
     revalidatePath("/maintenance/garages");
     revalidatePath("/moderation");
     return jsonOk({ ok: true });

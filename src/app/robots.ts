@@ -11,6 +11,7 @@ const PRIVATE = [
   "/admin",
   "/api/",
   "/moderation",
+  "/notifications",
   "/write",
   "/drafts",
   "/login",

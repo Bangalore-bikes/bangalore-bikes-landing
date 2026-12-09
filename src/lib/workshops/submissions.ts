@@ -194,16 +194,23 @@ export async function submitWorkshop(
 export async function moderateWorkshop(
   client: SqlClient,
   input: { id: string; action: "approve" | "reject"; note?: string | null },
-): Promise<void> {
-  const status = input.action === "approve" ? "published" : "rejected";
+): Promise<{ authorId: string; name: string; status: "published" | "rejected" }> {
+  const status: "published" | "rejected" =
+    input.action === "approve" ? "published" : "rejected";
   const result = await client.execute({
     sql: `UPDATE submitted_workshops
           SET status = ?, moderation_note = ?, updated_at = ?
           WHERE id = ?
-          RETURNING id`,
+          RETURNING author_id, name`,
     args: [status, input.note?.trim() || null, new Date().toISOString(), input.id],
   });
-  if (result.rows.length === 0) {
+  const row = result.rows[0];
+  if (!row) {
     throw new Error("Workshop submission not found");
   }
+  return {
+    authorId: String(row.author_id),
+    name: String(row.name),
+    status,
+  };
 }

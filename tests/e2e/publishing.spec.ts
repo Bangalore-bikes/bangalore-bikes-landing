@@ -154,9 +154,17 @@ test("author reviews an export, submits, and a moderator publishes it", async ({
     ).toHaveCount(0);
     await reviewPage.goto("/admin");
     await expect(reviewPage.getByRole("heading", { name: "Content admin" })).toBeVisible();
+    await reviewPage.goto("/moderation");
+    await reviewPage.getByRole("button", { name: "Make moderator" }).first().click();
+    await expect(reviewPage.getByRole("button", { name: "Remove moderator" }).first()).toBeVisible();
+    await reviewPage.getByRole("button", { name: "Remove moderator" }).first().click();
   } finally {
     await moderator.close();
   }
+  await page.goto("/notifications");
+  await expect(
+    page.getByText(/Sunday breakfast ride from Hebbal/),
+  ).toBeVisible();
   await page.goto("/posts/sunday-breakfast-ride-from-hebbal");
   await expect(
     page.getByRole("heading", { name: "Sunday breakfast ride from Hebbal" }),
