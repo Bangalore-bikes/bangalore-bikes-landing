@@ -4,6 +4,7 @@ import { WORKSHOPS } from "@/data/workshops";
 import { requireUser } from "@/lib/auth/guards";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
+import { notifyModerators } from "@/lib/notifications";
 import { createRateLimiter } from "@/lib/rate-limit";
 import {
   submitWorkshop,
@@ -54,6 +55,13 @@ export async function POST(request: Request) {
       revalidatePath("/maintenance/garages");
     } else {
       revalidatePath("/moderation");
+      await notifyModerators(client, {
+        kind: "workshop",
+        title: `Workshop suggestion: ${parsed.data.name}`,
+        body: `Submitted by @${guard.user.handle} (${parsed.data.area})`,
+        href: "/moderation",
+        excludeUserId: guard.user.id,
+      }).catch(() => undefined);
     }
     return jsonOk(result, 201);
   } catch (error) {

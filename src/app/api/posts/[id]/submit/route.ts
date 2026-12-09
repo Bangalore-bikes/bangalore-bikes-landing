@@ -3,6 +3,7 @@ import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
 import { mailer } from "@/lib/mail";
 import { pendingModerationMail } from "@/lib/mail/templates";
+import { notifyModerators } from "@/lib/notifications";
 import { revalidatePost } from "@/lib/posts/revalidate";
 import { submitPost } from "@/lib/posts/repository";
 import { submitUrls } from "@/lib/seo/indexnow";
@@ -49,6 +50,13 @@ export async function POST(request: Request, context: Context) {
         `${siteOrigin(request)}/posts`,
       ]);
     } else if (post.status === "pending") {
+      await notifyModerators(client, {
+        kind: "moderation",
+        title: `Post awaiting review: "${post.title}"`,
+        body: `Submitted by @${guard.user.handle}`,
+        href: "/moderation",
+        excludeUserId: guard.user.id,
+      }).catch(() => undefined);
       const recipients = (process.env.ADMIN_EMAILS ?? "")
         .split(",")
         .map((email) => email.trim().toLowerCase())

@@ -1,12 +1,14 @@
 import { requireUser, resolveUser } from "@/lib/auth/guards";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { jsonError, jsonOk, readJson } from "@/lib/http";
+import { notifyUser } from "@/lib/notifications";
 import {
   addComment,
   CommentError,
   deleteComment,
   listComments,
 } from "@/lib/posts/comments";
+import { getPostById } from "@/lib/posts/repository";
 import { createRateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -55,6 +57,16 @@ export async function POST(request: Request, context: Context) {
   const { id } = await context.params;
   try {
     await addComment(client, { postId: id, authorId: guard.user.id, body: body.body });
+    const post = await getPostById(client, id).catch(() => null);
+    if (post && post.authorId !== guard.user.id) {
+      await notifyUser(client, {
+        userId: post.authorId,
+        kind: "comment",
+        title: `${guard.user.displayName} commented on "${post.title}"`,
+        body: typeof body.body === "string" ? body.body.trim().slice(0, 140) : null,
+        href: `/posts/${post.slug}#comments-title`,
+      }).catch(() => undefined);
+    }
     return jsonOk({ comments: await listComments(client, id) }, 201);
   } catch (error) {
     return commentFailure(error);

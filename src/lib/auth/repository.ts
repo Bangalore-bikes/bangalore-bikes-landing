@@ -414,17 +414,30 @@ export type ModerationUserSummary = {
   disabledAt: string | null;
   createdAt: string;
   emailVerified: boolean;
+  isOwner: boolean;
 };
+
+export type UserModerationAction =
+  | "trust"
+  | "reset-trust"
+  | "make-moderator"
+  | "remove-moderator"
+  | "disable"
+  | "enable";
 
 export async function listUsersForModeration(
   client: SqlClient,
+  ownerEmails: readonly string[] = [],
 ): Promise<ModerationUserSummary[]> {
+  const owners = new Set(
+    ownerEmails.map((email) => normalizeEmail(email)).filter(Boolean),
+  );
   const result = await client.execute(
     statement(
-      `SELECT id, handle, display_name, avatar_url, bike_flair, role, trust_level,
+      `SELECT id, email, handle, display_name, avatar_url, bike_flair, role, trust_level,
               approved_count, rejected_count, disabled_at, created_at, email_verified_at
        FROM users
-       ORDER BY created_at DESC
+       ORDER BY CASE role WHEN 'moderator' THEN 0 ELSE 1 END, created_at DESC
        LIMIT 200`,
     ),
   );
@@ -441,6 +454,7 @@ export async function listUsersForModeration(
     disabledAt: row.disabled_at == null ? null : String(row.disabled_at),
     createdAt: String(row.created_at),
     emailVerified: Boolean(row.email_verified_at),
+    isOwner: owners.has(normalizeEmail(String(row.email))),
   }));
 }
 
@@ -449,16 +463,29 @@ export async function updateUserModeration(
   input: {
     targetUserId: string;
     actorUserId: string;
-    action: "trust" | "reset-trust" | "disable" | "enable";
+    action: UserModerationAction;
+    ownerEmails?: readonly string[];
   },
-): Promise<void> {
+): Promise<{ action: UserModerationAction; targetId: string }> {
   if (input.targetUserId === input.actorUserId) {
     throw new Error("You cannot change your own moderation status");
   }
   const target = await findUserById(client, input.targetUserId);
   if (!target) throw new Error("Account not found");
+
+  const owners = new Set(
+    (input.ownerEmails ?? []).map((email) => normalizeEmail(email)).filter(Boolean),
+  );
+  const targetIsOwner = owners.has(normalizeEmail(target.email));
+
+  if (
+    targetIsOwner &&
+    (input.action === "disable" || input.action === "remove-moderator")
+  ) {
+    throw new Error("Root owners in ADMIN_EMAILS cannot be removed or disabled here");
+  }
   if (target.role === "moderator" && input.action === "disable") {
-    throw new Error("Moderator accounts cannot be disabled here");
+    throw new Error("Remove moderator role before disabling the account");
   }
 
   if (input.action === "trust") {
@@ -468,6 +495,26 @@ export async function updateUserModeration(
   } else if (input.action === "reset-trust") {
     await client.execute(
       statement("UPDATE users SET trust_level = 0 WHERE id = ?", [target.id]),
+    );
+  } else if (input.action === "make-moderator") {
+    if (!target.emailVerifiedAt) {
+      throw new Error("Ask this member to verify their email address first");
+    }
+    if (target.disabledAt) {
+      throw new Error("Restore this account before granting moderator access");
+    }
+    await client.execute(
+      statement(
+        "UPDATE users SET role = 'moderator', trust_level = 2 WHERE id = ?",
+        [target.id],
+      ),
+    );
+  } else if (input.action === "remove-moderator") {
+    await client.execute(
+      statement(
+        "UPDATE users SET role = 'rider', trust_level = 1 WHERE id = ?",
+        [target.id],
+      ),
     );
   } else if (input.action === "disable") {
     const now = new Date().toISOString();
@@ -488,4 +535,5 @@ export async function updateUserModeration(
       ]),
     );
   }
+  return { action: input.action, targetId: target.id };
 }

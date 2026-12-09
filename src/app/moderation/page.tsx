@@ -34,10 +34,11 @@ export default async function ModerationPage() {
   }
 
   const client = getPostsClient();
+  const ownerEmails = (process.env.ADMIN_EMAILS ?? "").split(",");
   const [pending, pendingWorkshops, users] = await Promise.all([
     listPending(client),
     listPendingWorkshops(client),
-    listUsersForModeration(client),
+    listUsersForModeration(client, ownerEmails),
   ]);
 
   const items: QueueItem[] = pending.map((post) => ({

@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { Link } from "next-view-transitions";
 import { useEffect, useRef, useState } from "react";
 
+import { NotificationBell } from "@/components/common/notification-bell";
 import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
 import { useViewer, type Viewer } from "@/hooks/use-viewer";
@@ -24,6 +25,7 @@ function links(viewer: NonNullable<Viewer>) {
   return [
     { href: "/write", label: "Write a post" },
     { href: "/drafts", label: "Your posts" },
+    { href: "/notifications", label: "Notifications" },
     { href: "/account/profile", label: "Profile settings" },
     { href: `/writers/${viewer.handle}`, label: "Public profile" },
     { href: "/account/security", label: "Account security" },
@@ -75,7 +77,9 @@ export function AccountMenu() {
   }
 
   return (
-    <div ref={box} className="relative">
+    <div className="flex items-center gap-2">
+      <NotificationBell />
+      <div ref={box} className="relative">
       <button
         type="button"
         aria-haspopup="menu"
@@ -134,6 +138,7 @@ export function AccountMenu() {
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }

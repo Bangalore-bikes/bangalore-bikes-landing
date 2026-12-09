@@ -1,6 +1,7 @@
 import { requireUser, resolveUser } from "@/lib/auth/guards";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { errorResponse, jsonError, jsonOk } from "@/lib/http";
+import { notifyUser } from "@/lib/notifications";
 import {
   getPostReactionState,
   toggleUsefulReaction,
@@ -32,16 +33,25 @@ export async function POST(request: Request, context: Context) {
   if (!guard.ok) return jsonError(guard.status, guard.message);
 
   const post = await client.execute({
-    sql: "SELECT id FROM posts WHERE id = ? AND status = 'published'",
+    sql: "SELECT id, slug, title, author_id FROM posts WHERE id = ? AND status = 'published'",
     args: [id],
   });
-  if (post.rows.length === 0) return jsonError(404, "Post not found");
+  const postRow = post.rows[0];
+  if (!postRow) return jsonError(404, "Post not found");
 
   try {
     const state = await toggleUsefulReaction(client, {
       postId: id,
       userId: guard.user.id,
     });
+    if (state.viewerUseful && String(postRow.author_id) !== guard.user.id) {
+      await notifyUser(client, {
+        userId: String(postRow.author_id),
+        kind: "reaction",
+        title: `${guard.user.displayName} found "${String(postRow.title)}" useful`,
+        href: `/posts/${String(postRow.slug)}`,
+      }).catch(() => undefined);
+    }
     return jsonOk({ ...state, signedIn: true });
   } catch (error) {
     return errorResponse(error);

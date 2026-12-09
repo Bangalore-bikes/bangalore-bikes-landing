@@ -187,6 +187,19 @@ const DDL = [
   `CREATE INDEX IF NOT EXISTS submitted_workshops_status
     ON submitted_workshops(status, created_at)`,
 
+  `CREATE TABLE IF NOT EXISTS notifications (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT,
+    href TEXT NOT NULL,
+    read_at TEXT,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS notifications_user
+    ON notifications(user_id, read_at, created_at DESC)`,
+
   `CREATE TABLE IF NOT EXISTS rate_limits (
     key TEXT NOT NULL,
     window_start INTEGER NOT NULL,

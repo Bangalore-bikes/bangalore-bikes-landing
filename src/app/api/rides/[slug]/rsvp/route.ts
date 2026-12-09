@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser, resolveUser } from "@/lib/auth/guards";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
+import { notifyUser } from "@/lib/notifications";
 import {
   listRideRsvps,
   removeRideRsvp,
@@ -65,6 +66,19 @@ export async function POST(request: Request, context: Context) {
       userId: guard.user.id,
       rsvp: parsed.data,
     });
+    if (
+      parsed.data.status === "going" &&
+      ride.authorId &&
+      ride.authorId !== guard.user.id
+    ) {
+      await notifyUser(client, {
+        userId: ride.authorId,
+        kind: "rsvp",
+        title: `${guard.user.displayName} is joining "${ride.title}"`,
+        body: parsed.data.bike ? `Riding ${parsed.data.bike}` : null,
+        href: `/rides/${ride.slug}`,
+      }).catch(() => undefined);
+    }
     revalidatePath(`/rides/${slug}`);
     const rsvps = await listRideRsvps(client, slug);
     return jsonOk({ rsvps });
