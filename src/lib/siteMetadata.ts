@@ -42,7 +42,7 @@ export const publicPages = {
     title: "Community rides",
     description:
       "Browse community ride plans, check dates and meeting points, and follow the original r/BangaloreBikes discussions for updates.",
-    index: true,
+    index: false,
   },
   "/blogs": {
     title: "Community stories",

@@ -8,7 +8,10 @@ import { createPageMetadata } from "@/lib/siteMetadata";
 
 export const revalidate = 60;
 
-export const metadata = createPageMetadata("/rides");
+export async function generateMetadata() {
+  const rides = await getMergedRides();
+  return createPageMetadata("/rides", { index: rides.length > 0 });
+}
 
 export default async function RidesPage() {
   const rides = await getMergedRides();
