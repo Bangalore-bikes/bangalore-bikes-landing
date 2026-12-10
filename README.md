@@ -20,10 +20,10 @@ The destination figures are 2010 source values, not current route advice. Pages 
 
 ## Run it locally
 
-Node 22.18 or newer.
+Node 22.18 or newer and [Bun](https://bun.sh/) 1.3 or newer. Dependencies are locked in `bun.lock`, the same as CI. `npm install` fails on a peer dependency conflict.
 
 ```bash
-npm install
+bun install --frozen-lockfile
 npm run dev        # http://localhost:3000
 ```
 
