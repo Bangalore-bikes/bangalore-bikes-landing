@@ -15,8 +15,9 @@ files in `src/data/`.
   available.
 - `src/lib/content-config.ts` applies the same Zod schemas as the public
   loaders. A record cannot be saved unless it validates.
-- `/admin` is GitHub-authenticated. `ADMIN_GITHUB_LOGINS` is the moderator
-  allowlist; any other account is denied. The database catch-all
+- `/admin` requires a signed-in moderator account. Addresses in `ADMIN_EMAILS`
+  bootstrap the first moderators; an existing moderator can promote a verified
+  account. Any other account is denied. The database catch-all
   `/api/admin/content/[...]` repeats the authorization check on every request.
 - Writes are optimistic: every record carries a `version`. A stale editor gets
   a 409 conflict instead of overwriting a concurrent change.
@@ -56,7 +57,7 @@ hosts must use a remote database because their local files do not persist.
 
 ## Editor workflow
 
-1. Sign in at `/admin` with an allowlisted GitHub account.
+1. Sign in at `/admin` with a moderator account.
 2. Choose the collection, then edit a record or press **New**.
 3. Edit the JSON record. Keep the `slug`/`id` equal to the record key; the
    identity cannot be changed through the API.
@@ -68,11 +69,11 @@ hosts must use a remote database because their local files do not persist.
    moderator changed the record first: reload before retrying.
 
 Every create, update, delete, and seed is written to `content_audit` with the
-GitHub login as the actor.
+moderator's handle as the actor.
 
 ## API
 
-All routes require an authenticated allowlisted moderator.
+All routes require an authenticated moderator account.
 
 | Method   | Path                                  | Body                                   |
 | -------- | ------------------------------------- | -------------------------------------- |

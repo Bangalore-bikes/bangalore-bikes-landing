@@ -102,8 +102,21 @@ export function createMailer(
             text: message.text,
             html: message.html ?? toHtml(message),
           });
-        } catch {
-          // SMTP errors can echo recipient or credentials. Keep them private.
+        } catch (error) {
+          // SMTP errors can echo recipient or credentials. Log only transport
+          // codes: `EAUTH`/535 means a bad SMTP key, `EENVELOPE`/550 usually
+          // means the sender is not verified in Brevo.
+          const detail = error as {
+            code?: unknown;
+            responseCode?: unknown;
+          };
+          console.error("[mail] SMTP delivery failed", {
+            code: typeof detail.code === "string" ? detail.code : "unknown",
+            responseCode:
+              typeof detail.responseCode === "number"
+                ? detail.responseCode
+                : "unknown",
+          });
           throw new Error(
             "Email delivery failed. Check the Brevo sender and SMTP configuration.",
           );

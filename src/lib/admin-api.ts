@@ -1,7 +1,5 @@
-import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
 
-import { authOptions, hasAuthConfig, isAdminLogin } from "./auth";
 import { requireModerator } from "./auth/guards";
 import { getServerUser } from "./auth/server";
 import { ContentStoreError } from "./content-store";
@@ -13,51 +11,36 @@ export type AdminGuard =
   | { ok: false; status: number; message: string };
 
 export async function requireAdmin(request?: Request): Promise<AdminGuard> {
-  if (hasDatabaseConfig()) {
-    if (request) {
-      const mod = await requireModerator(request, getPostsClient());
-      if (mod.ok) return { ok: true, login: `@${mod.user.handle}` };
-    } else {
-      const viewer = await getServerUser();
-      if (viewer?.role === "moderator") {
-        return { ok: true, login: `@${viewer.handle}` };
-      }
-    }
-  }
-
-  if (!hasAuthConfig()) {
-    return {
-      ok: false,
-      status: hasDatabaseConfig() ? 401 : 503,
-      message: hasDatabaseConfig()
-        ? "Sign in with a moderator account (ADMIN_EMAILS) to manage content."
-        : "Admin sign-in is not configured. See docs/activation-guide.md.",
-    };
-  }
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return {
-        ok: false,
-        status: 401,
-        message: "Sign in to manage content.",
-      };
-    }
-    if (!isAdminLogin(session.user.login)) {
-      return {
-        ok: false,
-        status: 403,
-        message: "This account is not an approved moderator.",
-      };
-    }
-    return { ok: true, login: session.user.login as string };
-  } catch {
+  if (!hasDatabaseConfig()) {
     return {
       ok: false,
       status: 503,
-      message: "Admin sessions are unavailable. Check the auth configuration.",
+      message: "Community accounts and content storage are not configured yet.",
     };
   }
+
+  if (request) {
+    const mod = await requireModerator(request, getPostsClient());
+    if (mod.ok) return { ok: true, login: `@${mod.user.handle}` };
+    return { ok: false, status: mod.status, message: mod.message };
+  }
+
+  const viewer = await getServerUser();
+  if (!viewer) {
+    return {
+      ok: false,
+      status: 401,
+      message: "Sign in with a moderator account to manage content.",
+    };
+  }
+  if (viewer.role !== "moderator") {
+    return {
+      ok: false,
+      status: 403,
+      message: "This account is not an approved moderator.",
+    };
+  }
+  return { ok: true, login: `@${viewer.handle}` };
 }
 
 export function jsonError(status: number, message: string, issues?: string[]) {
@@ -84,7 +67,7 @@ export function storeErrorResponse(error: unknown) {
   if (/TURSO_DATABASE_URL|TURSO_AUTH_TOKEN/.test(message)) {
     return jsonError(
       503,
-      "The content database is not configured. See docs/activation-guide.md.",
+      "The content database is not configured.",
     );
   }
   console.error("Content admin request failed", error);
