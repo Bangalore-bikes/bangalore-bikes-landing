@@ -59,6 +59,7 @@ export function HomeHero({ stats }: { stats: HeroStat[] }) {
               alt="Bangalore riders lined up with their motorcycles on a Sunday morning ride"
               fill
               priority
+              fetchPriority="high"
               sizes="(min-width: 1024px) 480px, 100vw"
               className="object-cover object-[center_45%]"
             />

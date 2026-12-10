@@ -40,6 +40,7 @@ export default async function GaragesPage() {
       actionLabel="Browse manufacturer manuals"
       actionUrl="/maintenance/manuals"
     >
+      <h2 className="sr-only">Workshops and rider reviews</h2>
       <WorkshopDirectory workshops={workshops} initialSummaries={summaries} />
 
       <section aria-labelledby="compare-workshops-title">

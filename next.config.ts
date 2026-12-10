@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@libsql/client"],
   images: {
+    // AVIF first: the same hero comes down roughly a third smaller than WebP,
+    // which is the single biggest LCP input on the homepage.
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",
