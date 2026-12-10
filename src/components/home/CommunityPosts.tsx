@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Avatar } from "@/components/user/avatar";
+import { SectionHeading } from "@/components/home/SectionHeading";
 import type { CommunityPost } from "@/lib/communityFeed";
 import { communityHighlights } from "@/data/community-posts";
 import { Button } from "@/components/ui/button";
@@ -117,54 +118,49 @@ export function CommunityPosts() {
   }, [sort]);
   return (
     <section aria-labelledby="community-posts-title" className="border-t border-border pt-10">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <h2
-            id="community-posts-title"
-            className="text-3xl font-bold tracking-tight sm:text-4xl"
+      <SectionHeading
+        id="community-posts-title"
+        eyebrow="Discussion"
+        title="From the community"
+        description="The conversations, experiences and practical tips behind the rides."
+        action={
+          <div
+            role="group"
+            aria-label="Community post order"
+            className="flex gap-2"
           >
-            From the community
-          </h2>
-          <p className="mt-3 max-w-prose text-muted-foreground">
-            The conversations, experiences and practical tips behind the rides.
-          </p>
-        </div>
-        <div
-          role="group"
-          aria-label="Community post order"
-          className="flex gap-2"
-        >
-          {live ? (
-            <>
-              <Button
-                variant={sort === "hot" ? "secondary" : "outline"}
-                aria-pressed={sort === "hot"}
-                onClick={() => setSort("hot")}
-              >
-                Trending
+            {live ? (
+              <>
+                <Button
+                  variant={sort === "hot" ? "secondary" : "outline"}
+                  aria-pressed={sort === "hot"}
+                  onClick={() => setSort("hot")}
+                >
+                  Trending
+                </Button>
+                <Button
+                  variant={sort === "new" ? "secondary" : "outline"}
+                  aria-pressed={sort === "new"}
+                  onClick={() => setSort("new")}
+                >
+                  Newest
+                </Button>
+              </>
+            ) : loading ? null : (
+              <Button asChild variant="outline" className="min-h-11">
+                <a
+                  href="https://www.reddit.com/r/bangalorebikes/new/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Browse newest on Reddit
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
+                </a>
               </Button>
-              <Button
-                variant={sort === "new" ? "secondary" : "outline"}
-                aria-pressed={sort === "new"}
-                onClick={() => setSort("new")}
-              >
-                Newest
-              </Button>
-            </>
-          ) : loading ? null : (
-            <Button asChild variant="outline" className="min-h-11">
-              <a
-                href="https://www.reddit.com/r/bangalorebikes/new/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Browse newest on Reddit
-                <ArrowUpRight className="size-4" aria-hidden="true" />
-              </a>
-            </Button>
-          )}
-        </div>
-      </div>
+            )}
+          </div>
+        }
+      />
       <p
         role="status"
         aria-live="polite"

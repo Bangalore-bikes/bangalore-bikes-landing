@@ -39,6 +39,11 @@ const USER_AGENT =
   "BangaloreBikes/1.0 (community site; public-domain image search)";
 const MIN_QUERY = 2;
 const MAX_QUERY = 80;
+/**
+ * Openverse rejects anonymous requests with `page_size` above 20 (HTTP 401),
+ * so that is the hard ceiling here, not a UI preference.
+ */
+const MAX_PAGE_SIZE = 20;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const CACHE_LIMIT = 60;
 
@@ -152,7 +157,7 @@ export async function searchPublicDomainImages(
   const normalized = normalizeImageQuery(query);
   if (!normalized) return [];
 
-  const limit = Math.min(Math.max(options.limit ?? 24, 1), 40);
+  const limit = Math.min(Math.max(options.limit ?? MAX_PAGE_SIZE, 1), MAX_PAGE_SIZE);
   const key = `${normalized.toLowerCase()}::${limit}`;
   const cached = readCache(key);
   if (cached) return cached;

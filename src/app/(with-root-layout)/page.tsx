@@ -5,6 +5,7 @@ import { UpcomingRides } from "@/components/home/UpcomingRides";
 import { LatestArticles } from "@/components/home/LatestArticles";
 import { WikiHighlights } from "@/components/home/WikiHighlights";
 import { HomeHero } from "@/components/home/HomeHero";
+import { SectionHeading } from "@/components/home/SectionHeading";
 import { QuickActions } from "@/components/home/QuickActions";
 import { RidePicker, type PickerDestination } from "@/components/home/RidePicker";
 import { PostCard } from "@/components/posts/post-card";
@@ -71,45 +72,42 @@ export default async function Home() {
 
       <Reveal as="section" className="scroll-mt-24">
         <div id="plan" className="scroll-mt-24">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Where to ride</h2>
-              <p className="mt-2 max-w-prose text-muted-foreground">
-                Set how far you want to go and when. We filter the community&apos;s destination
-                record for you.
-              </p>
-            </div>
-            <Link
-              href="/destinations"
-              className="text-sm font-medium underline underline-offset-4"
-            >
-              All {destinationArchive.rows.length} destinations
-            </Link>
-          </div>
+          <SectionHeading
+            id="where-to-ride-title"
+            eyebrow="Plan"
+            title="Where to ride"
+            description="Set how far you want to go and when. We filter the community's destination record for you."
+            action={
+              <Link
+                href="/destinations"
+                className="text-sm font-medium underline underline-offset-4"
+              >
+                All {destinationArchive.rows.length} destinations
+              </Link>
+            }
+          />
           <RidePicker items={pickerItems} total={destinationArchive.rows.length} />
         </div>
       </Reveal>
 
       {riderPosts.length > 0 && (
         <Reveal as="section" aria-labelledby="rider-posts-title">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 id="rider-posts-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Rider posts
-              </h2>
-              <p className="mt-2 max-w-prose text-muted-foreground">
-                Ride reports, workshop notes and road updates written by Bangalore riders.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-4 text-sm font-medium">
-              <Link href="/posts" className="underline underline-offset-4">
-                All posts
-              </Link>
-              <Link href="/write" className="underline underline-offset-4">
-                Write a post
-              </Link>
-            </div>
-          </div>
+          <SectionHeading
+            id="rider-posts-title"
+            eyebrow="Writing"
+            title="Rider posts"
+            description="Ride reports, workshop notes and road updates written by Bangalore riders."
+            action={
+              <div className="flex flex-wrap gap-4 text-sm font-medium">
+                <Link href="/posts" className="underline underline-offset-4">
+                  All posts
+                </Link>
+                <Link href="/write" className="underline underline-offset-4">
+                  Write a post
+                </Link>
+              </div>
+            }
+          />
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {riderPosts.map((post) => (
               <li key={post.id}>

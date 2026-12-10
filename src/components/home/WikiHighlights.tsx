@@ -9,9 +9,15 @@ export function WikiHighlights() {
       className="grid gap-8 border-t border-border pt-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14"
     >
       <div>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          <span aria-hidden="true" className="mr-2 text-dixie-700 dark:text-dixie-400">
+            /
+          </span>
+          Handbook
+        </p>
         <h2
           id="wiki-highlights-title"
-          className="text-3xl font-bold tracking-tight sm:text-4xl"
+          className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl"
         >
           More than the next ride.
         </h2>

@@ -23,7 +23,7 @@ sender and a moderator list. Nothing here is activated by deploying the code alo
 | An author | `/writers/[handle]` | everyone |
 | Feed | `/rss.xml` | everyone |
 
-The GitHub moderator panel at `/admin` is unchanged and independent. It manages the
+The content admin at `/admin` is unchanged and independent. It manages the
 repository-backed collections; this feature manages user posts in dedicated tables.
 
 ## 2. Trust rules
@@ -195,7 +195,8 @@ Codes and setup keys are never stored in browser storage or sent to an external
 QR service. Password/MFA changes sign out all devices and revoke outstanding
 email links. Password resets preserve MFA. Losing both the authenticator and all
 recovery codes requires an owner-assisted recovery process; email alone does not
-turn off MFA. Google and GitHub sign-in are currently coming-soon placeholders.
+turn off MFA. Google and GitHub sign-in are not offered; accounts use email and
+password only.
 
 Errors use one mapping in `src/lib/http.ts`: `400` invalid, `401` unauthenticated,
 `403` wrong user, `404` missing, `409` conflict or wrong state, `429` throttled with

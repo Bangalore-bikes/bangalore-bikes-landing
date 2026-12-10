@@ -1,11 +1,11 @@
 # Activation guide: Vercel/Netlify + managed libSQL
 
-Official sources checked: 17 November 2026. Keep the existing hosting provider; use a remote Turso Cloud **libSQL** database for durable writes. This guide is for the implementation using NextAuth **4.24.15**, GitHub OAuth and `@libsql/client` **0.18.0**. It does not activate accounts, migrate data or deploy anything by itself.
+Official sources checked: 17 November 2026. Keep the existing hosting provider; use a remote Turso Cloud **libSQL** database for durable writes. This guide covers the implementation that uses the community email/password accounts, the `@libsql/client` **0.18.0** driver and Brevo SMTP. It does not activate accounts, migrate data or deploy anything by itself.
 
 ## 1. Code-ready is not activated
 
-- **Code-ready:** the main implementation has landed, including `/admin`, the GitHub auth handler, server-side moderator authorization, database-backed CRUD/public reads and `npm run db:migrate`.
-- **Activated/deployed:** the correct databases and OAuth apps exist, all seven environment variables are configured, schema initialization succeeded on the intended databases, the updated code has been deployed, and the checks below pass.
+- **Code-ready:** the main implementation has landed, including `/admin`, `/moderation`, email/password sign-in, server-side moderator authorization, database-backed CRUD/public reads and `npm run db:migrate`.
+- **Activated/deployed:** the correct databases exist, every environment variable in section 6 is configured, schema initialization succeeded on the intended databases, the updated code has been deployed, and the checks below pass.
 
 Before following the migration/deployment steps, inspect the deployed revision's `package.json` and confirm those dependencies and the `db:migrate` script exist. If absent, wait for the main implementation; do not invent a migration command or treat the existing static site as activated.
 
@@ -15,16 +15,14 @@ Do not use `file:./…`, a bundled `.db` file or `/tmp` as production storage. V
 
 | Setting | Production | Staging |
 | --- | --- | --- |
-| Public origin / GitHub Homepage URL | `https://bangalorebikes.com` | `https://bangalorebikes.vercel.app` |
-| Exact `NEXTAUTH_URL` | `https://bangalorebikes.com` | `https://bangalorebikes.vercel.app` |
-| GitHub Authorization callback URL | `https://bangalorebikes.com/api/auth/callback/github` | `https://bangalorebikes.vercel.app/api/auth/callback/github` |
-| Suggested OAuth app name | `Bangalore Bikes Production` | `Bangalore Bikes Staging` |
+| Public origin | `https://bangalorebikes.com` | `https://bangalorebikes.vercel.app` |
+| Exact `NEXT_PUBLIC_SITE_URL` | `https://bangalorebikes.com` | `https://bangalorebikes.vercel.app` |
 | Suggested new libSQL database name | `bangalore-bikes-production` | `bangalore-bikes-staging` |
-| Credentials | Production app ID/secret, database token and auth secret | Different app ID/secret, database token and auth secret |
+| Credentials | Production database token, mail and encryption secrets | Separate database token, mail and encryption secrets |
 
-`NEXTAUTH_URL` is the canonical origin, not `/admin` or the callback URL; no trailing slash is needed here. Set it explicitly for this setup rather than relying on host inference. [NextAuth v4 environment options](https://next-auth.js.org/configuration/options#environment-variables)
+`NEXT_PUBLIC_SITE_URL` is the canonical origin, not `/admin`; no trailing slash is needed. It drives mail links, the sitemap, robots, JSON-LD, Open Graph and RSS. Set it explicitly instead of relying on host inference.
 
-**Check domain routing before assigning secrets.** The default `bangalorebikes.vercel.app` alias may serve the same production deployment as a custom domain on the Vercel project; its name does not make it a staging environment. One deployment has one environment-variable set, not different database credentials per incoming hostname. Confirm that the two origins serve distinct deployments with separately scoped variables. If they currently share a deployment, establish isolated staging routing/project configuration first; do not claim staging isolation merely by adding Preview variables. If the required hostname cannot be assigned to the isolated deployment, resolve the hostname plan before OAuth activation and update both the callback and `NEXTAUTH_URL` together.
+**Check domain routing before assigning secrets.** The default `bangalorebikes.vercel.app` alias may serve the same production deployment as a custom domain on the Vercel project; its name does not make it a staging environment. One deployment has one environment-variable set, not different database credentials per incoming hostname. Confirm that the two origins serve distinct deployments with separately scoped variables. If they currently share a deployment, establish isolated staging routing/project configuration first; do not claim staging isolation merely by adding Preview variables.
 
 ## 3. Create two Turso Cloud libSQL databases
 
@@ -54,41 +52,37 @@ turso db tokens create bangalore-bikes-staging
 
 Store each result privately as the matching `TURSO_AUTH_TOKEN`. Do not use an organization/platform API token or a read-only token: admin CRUD needs writes. Review token expiration and arrange rotation before expiry; the CLI reference currently documents no expiry by default. Never paste token output in chat, screenshots, issues or commits. [Database token reference](https://docs.turso.tech/cli/db/tokens/create)
 
-## 4. Register separate GitHub OAuth apps
+## 4. Create and approve moderator accounts
 
-1. Open [Register a new OAuth application](https://github.com/settings/applications/new). Use **OAuth Apps**, not the separate GitHub Apps registration form.
-2. Register `Bangalore Bikes Production` with the production Homepage URL and exact callback from the table.
-3. Open the same registration page again and register `Bangalore Bikes Staging` with the staging values.
-4. Open each app's settings under [GitHub OAuth Apps](https://github.com/settings/developers). Copy its Client ID into that environment's `GITHUB_ID`; generate a Client Secret and store it privately as that environment's `GITHUB_SECRET`.
-5. Leave Device Flow disabled; it is not this browser sign-in flow. If registration offers expiring user access tokens, follow GitHub's compatibility guidance: do not enable that feature unless the deployed NextAuth integration handles their expiry/refresh.
+1. Sign up each moderator through `/signup` with the address they will actually use. Accounts are email/password; Google and GitHub sign-in have been removed.
+2. Add the same addresses to `ADMIN_EMAILS`, comma-separated, in that environment. A verified account whose email is on the list is promoted to `moderator` by the auth service.
+3. Confirm each address through the verification mail. If a moderator account has no known password (the owner's account is created this way), the owner claims it through `/reset`.
+4. An existing moderator can also promote a verified rider from the Moderation console. Do not paste real moderator addresses into chat, docs or commits; keep them in the hosting environment.
 
-Use one explicitly configured callback per app and separate app credentials for the two environments. **Documentation discrepancy:** NextAuth v4's GitHub provider documentation still states one callback URL per client ID/secret, but GitHub's current registration documentation now permits up to ten callbacks. Separate apps remain the chosen setup here; do not present the older one-callback limit as a universal current GitHub restriction. [NextAuth v4 GitHub provider](https://next-auth.js.org/providers/github), [GitHub OAuth registration](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
+## 5. Generate the encryption key
 
-The GitHub provider callback is `/api/auth/callback/github`; do not register `/admin`, `/api/auth/signin` or a changing deployment-preview URL. [NextAuth OAuth callback flow](https://next-auth.js.org/configuration/providers/oauth)
-
-## 5. Generate auth secrets and select real moderators
-
-Run this locally in a private terminal with Node.js, **once per environment**:
+MFA authenticator secrets are encrypted with `AUTH_ENCRYPTION_KEY`. Run this locally in a private terminal, **once per environment**:
 
 ```sh
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Save each output directly into the appropriate hosting secret store as `NEXTAUTH_SECRET`. Do not paste it in chat or commit it. Keep the value stable across redeployments; changing it invalidates existing sessions. [Node.js randomBytes](https://nodejs.org/api/crypto.html#cryptorandombytessize-callback), [NextAuth secret configuration](https://next-auth.js.org/configuration/options#nextauth_secret)
+Save the 64-character hex output directly into the hosting secret store. Keep it stable across deployments: rotating or losing it makes existing authenticator secrets unreadable. Never use a password as the encryption key.
 
-For `ADMIN_GITHUB_LOGINS`, replace **all placeholder profiles** with the actual approved moderators' GitHub login names, comma-separated: the login portion of their GitHub profile URL, with no `@`, full URL, display name, email or Reddit username. Do not grant access to an example identity just because it appears in sample configuration. Confirm each login with the moderator before activation. Configure the intended list independently for production and staging; an authenticated GitHub user is not automatically an authorized admin.
-
-## 6. Save the seven server-side environment variables
+## 6. Save the server-side environment variables
 
 | Variable | Value to enter in each environment |
 | --- | --- |
 | `TURSO_DATABASE_URL` | That environment's new hosted libSQL URL |
 | `TURSO_AUTH_TOKEN` | Its database-scoped read/write token |
-| `GITHUB_ID` | Its OAuth app Client ID |
-| `GITHUB_SECRET` | Its OAuth app Client Secret |
-| `NEXTAUTH_SECRET` | Its separately generated random secret |
-| `NEXTAUTH_URL` | The exact production or staging origin in section 2 |
-| `ADMIN_GITHUB_LOGINS` | Real approved moderator GitHub logins, comma-separated |
+| `NEXT_PUBLIC_SITE_URL` | The exact production or staging origin in section 2 |
+| `ADMIN_EMAILS` | Real moderator account emails, comma-separated |
+| `AUTH_ENCRYPTION_KEY` | The 64-character hex secret from section 5 |
+| `BREVO_SMTP_LOGIN` | The SMTP login from Brevo |
+| `BREVO_SMTP_KEY` | The SMTP key from Brevo |
+| `MAIL_FROM` | A sender on a domain verified in Brevo |
+
+No OAuth or NextAuth variables are read by the application.
 
 These are the application's server-side contract. **Do not add `NEXT_PUBLIC_` prefixes**, embed secrets in browser code or put them in committed configuration. Paste raw values without shell assignment syntax or wrapping quotes into the hosting UI. Keep production credentials out of preview/untrusted branch environments.
 
@@ -96,7 +90,7 @@ These are the application's server-side contract. **Do not add `NEXT_PUBLIC_` pr
 
 1. Sign in to [Vercel](https://vercel.com/dashboard), choose the `krithikmcodes-projects` team and open `bangalorebikes`.
 2. Open **Settings → Environment Variables** (or Environment Variables in the project sidebar).
-3. Add all seven keys for **Production**, using production values. Add a separate set for the isolated staging deployment's environment/project, using staging values. Scope Preview values to the intended staging branch if applicable; do not expose secrets to arbitrary previews.
+3. Add every key in the table for **Production**, using production values. Add a separate set for the isolated staging deployment's environment/project, using staging values. Scope Preview values to the intended staging branch if applicable; do not expose secrets to arbitrary previews.
 4. Verify the domain-to-deployment mapping from section 2, then save.
 5. After schema initialization below, use **Deployments → intended deployment → Redeploy**, or trigger a fresh deployment of the intended revision. Changed variables do not update existing deployments. [Official Vercel environment-variable setup and redeployment instructions](https://vercel.com/docs/environment-variables/managing-environment-variables)
 
@@ -105,11 +99,11 @@ The authenticated project-specific settings URL could not be verified publicly, 
 ### Netlify: `bangalore-bikes` (if this is the active host)
 
 1. Sign in to [Netlify](https://app.netlify.com/), open the `bangalore-bikes` project, then **Project configuration → Environment variables**.
-2. Add all seven keys through the UI. Select scopes that include **Functions** for server runtime and **Builds** where build/prerender steps need them; making secrets available only at build time is insufficient for runtime auth/CRUD.
+2. Add every key in the table through the UI. Select scopes that include **Functions** for server runtime and **Builds** where build/prerender steps need them; making secrets available only at build time is insufficient for runtime auth/CRUD.
 3. Set production values for the Production context. Use staging values only for the isolated staging branch/context, if Netlify actually serves that staging origin. Netlify variables do not configure Vercel deployments; configure each active host independently.
 4. After schema initialization, trigger a fresh deploy from **Deploys**. Environment updates require a new build/deploy to take effect.
 
-The exact authenticated settings link for this project was not verified. Use [Netlify environment-variable documentation](https://docs.netlify.com/build/configure-builds/environment-variables/) and [runtime Functions environment variables](https://docs.netlify.com/build/functions/environment-variables/). Preserve the existing Next.js server deployment; a static export alone cannot run NextAuth/API writes.
+The exact authenticated settings link for this project was not verified. Use [Netlify environment-variable documentation](https://docs.netlify.com/build/configure-builds/environment-variables/) and [runtime Functions environment variables](https://docs.netlify.com/build/functions/environment-variables/). Preserve the existing Next.js server deployment; a static export alone cannot run authenticated API writes.
 
 ## 7. Initialize only the intended databases, then redeploy
 
@@ -129,12 +123,12 @@ npm run db:migrate
 
 Run the full check on staging first, then a clearly labeled disposable record in production:
 
-1. Open `https://bangalorebikes.vercel.app/admin` for staging or `https://bangalorebikes.com/admin` for production. Sign in using an allowlisted moderator's GitHub account. Confirm the OAuth app/environment and return hostname are correct.
-2. In a signed-out/incognito browser, confirm admin actions are blocked. Also test a GitHub account **not** in the allowlist; it must not gain admin read/write access. A hidden admin link is not authorization.
+1. Open `https://bangalorebikes.vercel.app/admin` for staging or `https://bangalorebikes.com/admin` for production. Sign in with an account whose email is listed in `ADMIN_EMAILS`.
+2. In a signed-out/incognito browser, confirm admin actions are blocked. Also test a verified rider account **not** in `ADMIN_EMAILS`; it must not gain admin read/write access. A hidden admin link is not authorization.
 3. Exercise **create → read → update → delete** on a disposable record in each enabled admin content section. Check edits after refreshing and signing in again. Confirm changes persist after a redeployment, not just within one function instance.
 4. Where draft/publish controls exist, ensure a draft is absent from public pages; publish it and check the corresponding public listing/detail in a separate signed-out browser; update it and verify the change, then unpublish/delete it and verify removal. Check the public URL as a visitor, not just an admin success message.
 5. Confirm the staging test record never appears in production and vice versa. Inspect the expected database to confirm the write landed there. Public repository content already present on a page is not evidence that database-backed CRUD works.
-6. If a callback fails, recheck exact scheme/hostname/path, matching OAuth app credentials and `NEXTAUTH_URL`; after any host environment change, redeploy before retesting.
+6. If sign-in fails, confirm the account is verified, that `TURSO_DATABASE_URL` points at the intended database, and that `ADMIN_EMAILS` contains the address; after any host environment change, redeploy before retesting.
 
 ## 9. Backups, recovery and operating cost
 
@@ -148,9 +142,9 @@ Do not assume this is zero-cost. Review database/storage/read/write/recovery lim
 
 ### Current setup: Brevo SMTP and email/password
 
-The owner selected Brevo instead of Resend and deferred Google/GitHub OAuth.
-Rider accounts and post moderation do not need OAuth credentials. `/admin` shows
-a coming-soon state; email/password moderators use `/moderation`.
+The owner selected Brevo instead of Resend. Google and GitHub OAuth were removed:
+rider and moderator accounts use email/password only. `/admin` and `/moderation`
+are both driven by the site's own account roles.
 
 Set `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY`, `MAIL_FROM`, `ADMIN_EMAILS`,
 `NEXT_PUBLIC_SITE_URL`, and `AUTH_ENCRYPTION_KEY` for production, alongside the
@@ -220,7 +214,7 @@ Still owner-only:
 
 The Resend instructions below remain an alternative, not the current setup.
 
-This is a separate surface from the GitHub admin panel. It uses the same libSQL
+This is a separate surface from the content admin. It uses the same libSQL
 database, and is inert until the steps below are done.
 
 1. **Create a Resend account** and verify the sending domain (for example
@@ -273,10 +267,10 @@ database, and is inert until the steps below are done.
 ## End-user activation checklist
 
 - [ ] Code-ready implementation and `db:migrate` command are present in the deployed revision.
-- [ ] Production/staging serve isolated deployments with separate libSQL databases/tokens and OAuth apps/secrets.
-- [ ] All seven server variables are saved with exact origins/callbacks; placeholder admins are replaced with real moderator logins.
+- [ ] Production/staging serve isolated deployments with separate libSQL databases and tokens.
+- [ ] Every server variable in section 6 is saved; `ADMIN_EMAILS` contains real moderator addresses and no OAuth variables remain.
 - [ ] Correct target databases are initialized; active hosts have been freshly deployed/redeployed.
-- [ ] `/admin` login works for moderators; unauthorized access is denied; CRUD, public visibility and persistence checks pass.
+- [ ] `/admin` login works for moderators; unauthorized rider accounts are denied; CRUD, public visibility and persistence checks pass.
 - [ ] Community publishing: `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY`, `MAIL_FROM`, `ADMIN_EMAILS`, `AUTH_ENCRYPTION_KEY` and `NEXT_PUBLIC_SITE_URL` are saved; `npm run db:migrate:posts` ran against the intended database; confirmation mail arrives; a moderator can approve a post and see it public; a rider account is refused at `/moderation`.
 - [ ] Backup freshness/restore and subscription limits are checked. Only then label the feature **activated/deployed**.
 
@@ -284,7 +278,6 @@ database, and is inert until the steps below are done.
 
 - [Turso dashboard / database creation entry point](https://turso.tech/app) — sign in, choose the organization, create **libSQL**; use the CLI fallback if the engine choice is unclear.
 - [Exact libSQL creation instructions](https://docs.turso.tech/quickstart) · [Database URL/details](https://docs.turso.tech/cli/db/show) · [Database auth tokens](https://docs.turso.tech/cli/db/tokens/create).
-- [Create GitHub OAuth app](https://github.com/settings/applications/new) · [Manage OAuth apps/client secrets](https://github.com/settings/developers).
 - [Vercel dashboard](https://vercel.com/dashboard) → `krithikmcodes-projects/bangalorebikes` → Settings → Environment Variables; [official setup instructions](https://vercel.com/docs/environment-variables/managing-environment-variables).
 - [Netlify dashboard](https://app.netlify.com/) → `bangalore-bikes` → Project configuration → Environment variables; [official setup instructions](https://docs.netlify.com/build/configure-builds/environment-variables/).
 - [Production admin](https://bangalorebikes.com/admin) · [Staging admin](https://bangalorebikes.vercel.app/admin) — verify after activation; these links are not proof of deployed functionality.
