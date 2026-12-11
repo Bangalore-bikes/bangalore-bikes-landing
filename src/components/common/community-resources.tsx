@@ -36,7 +36,9 @@ export function CommunityResources({
           <a
             className="mt-2 inline-flex min-h-11 items-center text-sm underline underline-offset-4"
             href={resourceCorrectionUrl(resource.title, resource.url)}
-            aria-label={"Suggest a correction for " + resource.title}
+            aria-label={
+              "Suggest a correction via modmail for " + resource.title
+            }
           >
             Suggest a correction via modmail
           </a>

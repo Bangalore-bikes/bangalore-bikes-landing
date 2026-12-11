@@ -31,6 +31,9 @@ export function PostOwnerActions({ postId }: { postId: string }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // Asking while signed out only produces a 401 and a console error on a
+    // public page, so wait until the store knows who is looking.
+    if (!viewer) return;
     let cancelled = false;
     fetch(`/api/posts/${postId}`, { cache: "no-store" })
       .then(async (response) => {
@@ -50,7 +53,7 @@ export function PostOwnerActions({ postId }: { postId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [postId]);
+  }, [postId, viewer]);
 
   const canEdit = Boolean(viewer && authorHandle && viewer.handle === authorHandle);
 
