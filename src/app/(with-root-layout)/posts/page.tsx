@@ -10,28 +10,13 @@ import { listPublished } from "@/lib/posts/repository";
 import { itemListJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import {
   createPageMetadata,
-  isPreviewDeployment,
 } from "@/lib/siteMetadata";
 
 export const revalidate = 60;
 
 const PAGE_SIZE = 12;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const base = createPageMetadata("/posts");
-  if (!hasDatabaseConfig()) {
-    return { ...base, robots: { index: false, follow: true } };
-  }
-  try {
-    const newest = await listPublished(getPostsClient(), { limit: 1 });
-    return {
-      ...base,
-      robots: { index: newest.length > 0 && !isPreviewDeployment, follow: true },
-    };
-  } catch {
-    return { ...base, robots: { index: false, follow: true } };
-  }
-}
+export const metadata: Metadata = createPageMetadata("/posts");
 
 export default async function PostsPage({
   searchParams,
