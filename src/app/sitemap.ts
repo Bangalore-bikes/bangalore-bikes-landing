@@ -9,6 +9,8 @@ import {
 import { getArticles } from "@/lib/content-source";
 import { getMergedRides } from "@/lib/rides/merged";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
+import { listPublishedSavedPlaceIds } from "@/lib/places/repository";
+import { savedPlacePath } from "@/lib/places/model";
 import { listPublished, type PostRow } from "@/lib/posts/repository";
 import {
   isPreviewDeployment,
@@ -20,7 +22,10 @@ export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isPreviewDeployment) return [];
-  const [articles, rides] = await Promise.all([getArticles(), getMergedRides()]);
+  const [articles, rides] = await Promise.all([
+    getArticles(),
+    getMergedRides(),
+  ]);
 
   // The community database is optional; an unconfigured deployment simply has
   // no rider posts to list.
@@ -40,6 +45,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const writers = [
     ...new Set(posts.map((post) => post.author?.handle).filter(Boolean)),
   ];
+
+  // Saved places live only in the database; an unavailable database simply
+  // contributes no URLs to the sitemap.
+  let savedPlaceIds: string[] = [];
+  if (hasDatabaseConfig()) {
+    try {
+      savedPlaceIds = await listPublishedSavedPlaceIds(getPostsClient());
+    } catch {
+      savedPlaceIds = [];
+    }
+  }
   const slugs = destinationSlugIndex(destinationArchive.rows);
 
   const pages = Object.entries(publicPages)
@@ -50,17 +66,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           ? rides.length > 0
           : path === "/posts"
             ? posts.length > 0
-            : page.index,
+            : path === "/destinations/saved"
+              ? savedPlaceIds.length > 0
+              : page.index,
     )
     .map(([path]) => ({ url: siteOrigin + path }));
   return [
     ...pages,
     ...wikiGuides.map((guide) => ({ url: siteOrigin + "/wiki/" + guide.slug })),
-    ...destinationArchive.rows
-      .filter(destinationIsIndexable)
-      .map((row) => ({
-        url: siteOrigin + destinationPath(slugs[row.id]),
-      })),
+    ...destinationArchive.rows.filter(destinationIsIndexable).map((row) => ({
+      url: siteOrigin + destinationPath(slugs[row.id]),
+    })),
     ...articles.map((article) => ({
       url: siteOrigin + "/blogs/" + article.slug,
       lastModified: article.updatedAt,
@@ -74,6 +90,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...posts.map((post) => ({
       url: siteOrigin + "/posts/" + post.slug,
       lastModified: post.updatedAt,
+    })),
+    ...savedPlaceIds.map((id) => ({
+      url: siteOrigin + savedPlacePath(id),
     })),
     ...writers.map((handle) => ({ url: siteOrigin + "/writers/" + handle })),
   ];
