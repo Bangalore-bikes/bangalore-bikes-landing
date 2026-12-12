@@ -35,6 +35,11 @@ jobs:
           bun-version: "1.3.9"
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
+      - name: Audit production dependencies (critical)
+        run: bun audit --prod --audit-level=critical
+      - name: Report production dependency advisories
+        continue-on-error: true
+        run: bun audit --prod
       - name: Validate published content
         run: npm run validate:content
       - name: Test content, resource search and calendars
