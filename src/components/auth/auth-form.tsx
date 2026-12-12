@@ -211,30 +211,10 @@ export function AuthForm({
       </Button>
 
       {(mode === "login" || mode === "signup") && (
-        <div className="space-y-3 border-t pt-5">
-          <p className="text-sm text-muted-foreground">
-            More ways to sign in are on the way. Use your email and password for
-            now.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              disabled
-            >
-              Google · Coming soon
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              disabled
-            >
-              GitHub · Coming soon
-            </Button>
-          </div>
-        </div>
+        <p className="border-t pt-5 text-sm text-muted-foreground">
+          Accounts currently use email and password. Additional sign-in options
+          will be added later.
+        </p>
       )}
     </form>
   );

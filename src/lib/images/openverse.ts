@@ -118,12 +118,24 @@ export function normalizeOpenverseResults(payload: unknown): PublicImage[] {
   return images;
 }
 
-/** Trimmed query, or null when it is too short or too long to be useful. */
+/** Trimmed query, or null when it is too short, too long, or contains control chars. */
 export function normalizeImageQuery(query: unknown): string | null {
   if (typeof query !== "string") return null;
+  if (/[\u0000-\u001f\u007f]/.test(query)) return null;
   const trimmed = query.replace(/\s+/g, " ").trim();
   if (trimmed.length < MIN_QUERY || trimmed.length > MAX_QUERY) return null;
   return trimmed;
+}
+
+/** Validates optional page size query param, capped to Openverse's anonymous max. */
+export function parseImageSearchLimit(raw: string | null): number | null {
+  if (raw === null || raw.trim() === "") return MAX_PAGE_SIZE;
+  if (!/^\d{1,2}$/.test(raw.trim())) return null;
+  const parsed = Number.parseInt(raw.trim(), 10);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > MAX_PAGE_SIZE) {
+    return null;
+  }
+  return parsed;
 }
 
 function readCache(key: string): PublicImage[] | null {

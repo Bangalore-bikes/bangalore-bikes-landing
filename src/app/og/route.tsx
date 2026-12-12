@@ -1,27 +1,90 @@
 import { ImageResponse } from "next/og";
 
+import { hashToken } from "@/lib/auth/tokens";
+import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
+import { createRateLimiter } from "@/lib/rate-limit";
+import {
+  OG_MAX_KIND,
+  OG_MAX_SUBTITLE,
+  OG_MAX_TITLE,
+  clampOgText,
+  verifyOgSignature,
+} from "@/lib/seo/og";
 import { siteOrigin } from "@/lib/siteMetadata";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-const MAX_TITLE = 110;
-const MAX_SUBTITLE = 150;
+const OG_RATE_LIMIT = 60;
+const OG_RATE_WINDOW_SECONDS = 60;
 
-function clamp(value: string | null, limit: number): string {
-  const text = (value ?? "").replace(/\s+/g, " ").trim();
-  if (text.length <= limit) return text;
-  return text.slice(0, limit - 1).trimEnd() + "…";
+function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  return (
+    forwarded?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    ""
+  );
 }
 
 /**
- * One social card for every long-form page. Generated at request time so a
- * title edit changes the card without a rebuild, and cached by the CDN.
+ * One social card for every long-form page. Requests must carry a valid HMAC
+ * signature minted by `ogImageUrl()` so third parties cannot generate branded
+ * cards with arbitrary copy, and valid cards are cached aggressively by the CDN.
  */
-export function GET(request: Request) {
+export async function GET(request: Request) {
   const url = new URL(request.url);
-  const title = clamp(url.searchParams.get("title"), MAX_TITLE) || "Bangalore Bikes";
-  const subtitle = clamp(url.searchParams.get("subtitle"), MAX_SUBTITLE);
-  const kind = clamp(url.searchParams.get("kind"), 24) || "Community";
+  const rawTitle = url.searchParams.get("title") ?? "";
+  const rawSubtitle = url.searchParams.get("subtitle") ?? "";
+  const rawKind = url.searchParams.get("kind") ?? "";
+  const sig = url.searchParams.get("sig");
+
+  if (
+    !verifyOgSignature({
+      title: rawTitle,
+      subtitle: rawSubtitle,
+      kind: rawKind,
+      sig,
+    })
+  ) {
+    return new Response("Forbidden", {
+      status: 403,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+      },
+    });
+  }
+
+  if (hasDatabaseConfig()) {
+    const ip = clientIp(request);
+    if (ip) {
+      try {
+        const limiter = createRateLimiter(getPostsClient());
+        const hit = await limiter.hit(
+          `og:ip:${hashToken(ip)}`,
+          OG_RATE_LIMIT,
+          OG_RATE_WINDOW_SECONDS,
+        );
+        if (!hit.allowed) {
+          return new Response("Too many requests", {
+            status: 429,
+            headers: {
+              "content-type": "text/plain; charset=utf-8",
+              "cache-control": "no-store",
+              "retry-after": String(hit.retryAfter),
+            },
+          });
+        }
+      } catch {
+        // Signed card requests still succeed if the rate-limit table is unavailable.
+      }
+    }
+  }
+
+  const title = clampOgText(rawTitle, OG_MAX_TITLE) || "Bangalore Bikes";
+  const subtitle = clampOgText(rawSubtitle, OG_MAX_SUBTITLE);
+  const kind = clampOgText(rawKind, OG_MAX_KIND) || "Community";
   const host = new URL(siteOrigin).host;
 
   return new ImageResponse(
@@ -121,7 +184,8 @@ export function GET(request: Request) {
       width: 1200,
       height: 630,
       headers: {
-        "cache-control": "public, max-age=0, s-maxage=31536000, immutable",
+        "cache-control":
+          "public, max-age=86400, s-maxage=31536000, immutable",
       },
     },
   );

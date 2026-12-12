@@ -226,3 +226,65 @@ test("ride event, profile page, FAQPage, and llms-full.txt emit valid structured
   assert.ok(full.includes("Group rides"));
   assert.ok(full.includes(post.title));
 });
+
+const { ogImageUrl, verifyOgSignature } = await import("../src/lib/seo/og.ts");
+
+test("og image URLs carry HMAC signatures and reject unsigned or tampered inputs", () => {
+  const secret = "test-og-signing-secret";
+  const signed = ogImageUrl(
+    {
+      title: "Nandi Hills at dawn",
+      subtitle: "Early roll-out from Hebbal",
+      kind: "Rider post",
+    },
+    { secret, origin: ORIGIN },
+  );
+  const parsed = new URL(signed);
+  assert.equal(parsed.pathname, "/og");
+  const sig = parsed.searchParams.get("sig");
+  assert.ok(sig && sig.length >= 20);
+
+  assert.equal(
+    verifyOgSignature(
+      {
+        title: parsed.searchParams.get("title"),
+        subtitle: parsed.searchParams.get("subtitle"),
+        kind: parsed.searchParams.get("kind"),
+        sig,
+      },
+      { secret },
+    ),
+    true,
+  );
+  assert.equal(
+    verifyOgSignature(
+      {
+        title: "Tampered headline",
+        subtitle: parsed.searchParams.get("subtitle"),
+        kind: parsed.searchParams.get("kind"),
+        sig,
+      },
+      { secret },
+    ),
+    false,
+  );
+  assert.equal(
+    verifyOgSignature(
+      {
+        title: parsed.searchParams.get("title"),
+        subtitle: parsed.searchParams.get("subtitle"),
+        kind: parsed.searchParams.get("kind"),
+        sig: null,
+      },
+      { secret },
+    ),
+    false,
+  );
+  assert.equal(
+    verifyOgSignature(
+      { title: "No secret in prod", subtitle: "", kind: "", sig },
+      { secret: "", vercelEnv: "production" },
+    ),
+    false,
+  );
+});

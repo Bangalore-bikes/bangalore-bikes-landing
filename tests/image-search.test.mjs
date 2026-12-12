@@ -5,6 +5,7 @@ import {
   ImageSearchError,
   normalizeImageQuery,
   normalizeOpenverseResults,
+  parseImageSearchLimit,
   searchPublicDomainImages,
 } from "../src/lib/images/openverse.ts";
 
@@ -12,7 +13,18 @@ test("image queries are trimmed and bounded", () => {
   assert.equal(normalizeImageQuery("  royal   enfield  "), "royal enfield");
   assert.equal(normalizeImageQuery("a"), null);
   assert.equal(normalizeImageQuery("x".repeat(81)), null);
+  assert.equal(normalizeImageQuery("bad\nquery"), null);
   assert.equal(normalizeImageQuery(null), null);
+});
+
+test("image search limit parameter is validated and capped at 20", () => {
+  assert.equal(parseImageSearchLimit(null), 20);
+  assert.equal(parseImageSearchLimit(""), 20);
+  assert.equal(parseImageSearchLimit("12"), 12);
+  assert.equal(parseImageSearchLimit("20"), 20);
+  assert.equal(parseImageSearchLimit("0"), null);
+  assert.equal(parseImageSearchLimit("21"), null);
+  assert.equal(parseImageSearchLimit("abc"), null);
 });
 
 test("results keep only https images and label the licence", () => {
