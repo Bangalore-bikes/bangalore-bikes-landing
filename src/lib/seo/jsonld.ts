@@ -61,7 +61,7 @@ export function organizationJsonLd(): Record<string, unknown> {
       "Karnataka touring routes",
       "Motorcycle maintenance",
     ],
-    sameAs: [communityLinks.subreddit, communityLinks.whatsapp],
+    sameAs: [communityLinks.subreddit],
   };
 }
 

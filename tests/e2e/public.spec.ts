@@ -32,20 +32,39 @@ for (const path of [
   });
 }
 
-test("WhatsApp invite is gated behind click, has no tinyurl hop, and editor entry point works", async ({
+test("WhatsApp invite is fetched via API on click, never hard-coded on the frontend, and editor entry point works", async ({
   page,
 }) => {
-  await page.goto("/join");
+  const response = await page.goto("/join");
+  const initialHtml = await response!.text();
+  expect(initialHtml).not.toContain("chat.whatsapp.com");
+  expect(initialHtml).not.toContain("tinyurl.com");
   await expect(
     page.locator('a[href*="chat.whatsapp.com"]'),
   ).toHaveCount(0);
   await expect(page.locator('a[href*="tinyurl.com"]')).toHaveCount(0);
+
+  const inviteResponsePromise = page.waitForResponse(
+    (res) =>
+      res.url().endsWith("/api/whatsapp-invite") &&
+      res.request().method() === "POST",
+  );
   await page
     .getByRole("button", { name: /Reveal WhatsApp invite/i })
     .click();
+  const inviteResponse = await inviteResponsePromise;
+  expect(inviteResponse.status()).toBe(200);
+  expect(inviteResponse.headers()["cache-control"]).toContain("no-store");
+
   await expect(
     page.getByRole("link", { name: "Join the WhatsApp group" }),
-  ).toHaveAttribute("href", /^https:\/\/chat\.whatsapp\.com\//);
+  ).toHaveAttribute(
+    "href",
+    "https://chat.whatsapp.com/FixtureInviteForAutomatedTests",
+  );
+  await expect(
+    page.locator('img[src^="data:image/png;base64,"]'),
+  ).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download PNG" }).click();
   expect((await download).suggestedFilename()).toBe("whatsapp-invite.png");

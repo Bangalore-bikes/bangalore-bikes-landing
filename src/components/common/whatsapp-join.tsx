@@ -3,12 +3,65 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { MessageCircle, ArrowUpRight, QrCode } from "lucide-react";
+import { MessageCircle, ArrowUpRight, QrCode, Loader2 } from "lucide-react";
 import { communityLinks } from "@/lib/community";
 import { Button } from "@/components/ui/button";
 
+interface RevealedInvite {
+  url: string;
+  qrPngDataUrl: string;
+  qrSvgDataUrl: string;
+}
+
+function isValidInvitePayload(value: unknown): value is RevealedInvite {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.url === "string" &&
+    candidate.url.startsWith("https://chat.whatsapp.com/") &&
+    typeof candidate.qrPngDataUrl === "string" &&
+    candidate.qrPngDataUrl.startsWith("data:image/png;base64,") &&
+    typeof candidate.qrSvgDataUrl === "string" &&
+    candidate.qrSvgDataUrl.startsWith("data:image/svg+xml;base64,")
+  );
+}
+
 export function WhatsAppJoin() {
-  const [revealed, setRevealed] = useState(false);
+  const [invite, setInvite] = useState<RevealedInvite | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function revealInvite() {
+    if (loading || invite) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/whatsapp-invite", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+      });
+      const body: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message =
+          body &&
+          typeof body === "object" &&
+          typeof (body as Record<string, unknown>).message === "string"
+            ? ((body as Record<string, unknown>).message as string)
+            : "Could not load the WhatsApp invite right now. Please try again.";
+        setError(message);
+        return;
+      }
+      if (!isValidInvitePayload(body)) {
+        setError("Received an invalid invite response. Please try again.");
+        return;
+      }
+      setInvite(body);
+    } catch {
+      setError("Network error while loading the invite. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <section
@@ -32,15 +85,12 @@ export function WhatsAppJoin() {
           your phone or scan the code.
         </p>
 
-        {revealed ? (
+        {invite ? (
           <Button
             asChild
             className="mt-6 min-h-12 bg-emerald-500 px-5 text-black hover:bg-emerald-400"
           >
-            <a
-              href={communityLinks.whatsapp}
-              rel="noopener noreferrer nofollow"
-            >
+            <a href={invite.url} rel="noopener noreferrer nofollow">
               Join the WhatsApp group{" "}
               <ArrowUpRight className="ml-2 size-4" aria-hidden="true" />
             </a>
@@ -48,18 +98,48 @@ export function WhatsAppJoin() {
         ) : (
           <Button
             type="button"
-            onClick={() => setRevealed(true)}
+            disabled={loading}
+            onClick={() => void revealInvite()}
             className="mt-6 min-h-12 bg-emerald-500 px-5 text-black hover:bg-emerald-400"
           >
-            <QrCode className="mr-2 size-4" aria-hidden="true" />
-            Reveal WhatsApp invite &amp; QR code
+            {loading ? (
+              <>
+                <Loader2
+                  className="mr-2 size-4 animate-spin"
+                  aria-hidden="true"
+                />
+                Loading WhatsApp invite…
+              </>
+            ) : (
+              <>
+                <QrCode className="mr-2 size-4" aria-hidden="true" />
+                Reveal WhatsApp invite &amp; QR code
+              </>
+            )}
           </Button>
+        )}
+
+        {error && (
+          <p
+            role="alert"
+            className="mt-3 max-w-prose text-sm leading-relaxed text-destructive"
+          >
+            {error}{" "}
+            <a
+              href={communityLinks.modmail}
+              rel="noopener noreferrer"
+              className="underline underline-offset-4"
+            >
+              Contact moderators
+            </a>
+            .
+          </p>
         )}
 
         <p className="mt-4 max-w-prose text-sm leading-relaxed text-muted-foreground">
           Joining is optional and may expose your phone number to other members.
-          The invite is revealed on click to reduce automated scraping, and
-          group invite links can rotate.
+          The invite is fetched on click to reduce automated scraping, and group
+          invite links can rotate.
         </p>
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <Link
@@ -72,17 +152,18 @@ export function WhatsAppJoin() {
       </div>
 
       <figure className="mx-auto w-full max-w-[15rem] text-center">
-        {revealed ? (
+        {invite ? (
           <>
             <a
-              href={communityLinks.whatsapp}
+              href={invite.url}
               rel="noopener noreferrer nofollow"
               className="block rounded-xl bg-white p-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
               <Image
-                src="/whatsapp-invite.png"
+                src={invite.qrPngDataUrl}
                 width={320}
                 height={320}
+                unoptimized
                 alt="Scan this QR code to open the Bangalore Bikes WhatsApp group invitation"
                 className="h-auto w-full"
               />
@@ -92,15 +173,15 @@ export function WhatsAppJoin() {
             </figcaption>
             <div className="mt-2 flex flex-wrap justify-center gap-x-5 text-sm">
               <a
-                href="/whatsapp-invite.png"
-                download
+                href={invite.qrPngDataUrl}
+                download="whatsapp-invite.png"
                 className="inline-flex min-h-11 items-center underline underline-offset-4"
               >
                 Download PNG
               </a>
               <a
-                href="/whatsapp-invite.svg"
-                download
+                href={invite.qrSvgDataUrl}
+                download="whatsapp-invite.svg"
                 className="inline-flex min-h-11 items-center underline underline-offset-4"
               >
                 Download SVG
@@ -109,7 +190,10 @@ export function WhatsAppJoin() {
           </>
         ) : (
           <div className="flex aspect-square flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-background/60 p-6">
-            <QrCode className="size-10 text-muted-foreground" aria-hidden="true" />
+            <QrCode
+              className="size-10 text-muted-foreground"
+              aria-hidden="true"
+            />
             <p className="text-sm text-muted-foreground">
               Click to reveal the direct invite link and scannable QR code.
             </p>

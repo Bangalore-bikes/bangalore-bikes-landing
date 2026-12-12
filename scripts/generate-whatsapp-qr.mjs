@@ -1,24 +1,29 @@
-import QRCode from "qrcode";
 import { writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { communityLinks } from "../src/lib/community.ts";
+import { resolve } from "node:path";
+import {
+  generateWhatsAppQrAssets,
+  getConfiguredWhatsAppInviteUrl,
+} from "../src/lib/whatsapp-invite.ts";
 
-const name = "whatsapp-invite";
-const invite = communityLinks.whatsapp;
-const options = {
-  width: 320,
-  margin: 4,
-  errorCorrectionLevel: "M",
-  color: { dark: "#000000ff", light: "#ffffffff" },
-};
+const invite = getConfiguredWhatsAppInviteUrl();
+if (!invite) {
+  console.error(
+    "Set WHATSAPP_INVITE_URL to a valid https://chat.whatsapp.com/... invite before generating offline QR files.",
+  );
+  process.exit(1);
+}
 
-await QRCode.toFile(
-  fileURLToPath(new URL("../public/" + name + ".png", import.meta.url)),
-  invite,
-  options,
+const outDir = resolve(process.argv[2] || ".");
+const { qrPngDataUrl, qrSvgDataUrl } = await generateWhatsAppQrAssets(invite);
+const pngBytes = Buffer.from(
+  qrPngDataUrl.replace(/^data:image\/png;base64,/, ""),
+  "base64",
 );
-await writeFile(
-  new URL("../public/" + name + ".svg", import.meta.url),
-  await QRCode.toString(invite, { ...options, type: "svg" }),
+const svgBytes = Buffer.from(
+  qrSvgDataUrl.replace(/^data:image\/svg\+xml;base64,/, ""),
+  "base64",
 );
-console.log("Generated " + name + " for " + invite);
+
+await writeFile(resolve(outDir, "whatsapp-invite.png"), pngBytes);
+await writeFile(resolve(outDir, "whatsapp-invite.svg"), svgBytes);
+console.log("Generated offline QR assets in " + outDir);

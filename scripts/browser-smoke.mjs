@@ -48,6 +48,14 @@ let storybookServer;
 let nextId = 0;
 const pending = new Map();
 let feedFixtureMode = "live";
+let whatsappInviteRequests = 0;
+const FIXTURE_WHATSAPP_INVITE_URL =
+  "https://chat.whatsapp.com/FixtureInviteForSmokeTest";
+const FIXTURE_QR_PNG_DATA_URL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+const FIXTURE_QR_SVG_DATA_URL =
+  "data:image/svg+xml;base64," +
+  Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>').toString("base64");
 const timeoutMs = 15000;
 
 let lastConsoleErrors = [];
@@ -164,7 +172,32 @@ try {
       return;
     }
     if (message.method === "Fetch.requestPaused") {
-      const sort = new URL(message.params.request.url).searchParams.get("sort");
+      const requestUrl = new URL(message.params.request.url);
+      if (requestUrl.pathname === "/api/whatsapp-invite") {
+        whatsappInviteRequests += 1;
+        const isPost = message.params.request.method === "POST";
+        command("Fetch.fulfillRequest", {
+          requestId: message.params.requestId,
+          responseCode: isPost ? 200 : 405,
+          responseHeaders: [
+            { name: "Content-Type", value: "application/json" },
+            { name: "Cache-Control", value: "no-store" },
+          ],
+          body: Buffer.from(
+            JSON.stringify(
+              isPost
+                ? {
+                    url: FIXTURE_WHATSAPP_INVITE_URL,
+                    qrPngDataUrl: FIXTURE_QR_PNG_DATA_URL,
+                    qrSvgDataUrl: FIXTURE_QR_SVG_DATA_URL,
+                  }
+                : { message: "Method not allowed" },
+            ),
+          ).toString("base64"),
+        }).catch(() => {});
+        return;
+      }
+      const sort = requestUrl.searchParams.get("sort");
       const fixture = {
         mode: "live",
         sort,
@@ -209,6 +242,7 @@ try {
   await command("Fetch.enable", {
     patterns: [
       { urlPattern: "*/api/community-posts*", requestStage: "Request" },
+      { urlPattern: "*/api/whatsapp-invite*", requestStage: "Request" },
     ],
   });
   const downloadFolder = join(profile, "downloads");
@@ -542,19 +576,25 @@ try {
   );
   assert.ok(
     await evaluate(
-      `!Array.from(document.querySelectorAll('main a')).some(a => a.href.includes('chat.whatsapp.com') || a.href.includes('tinyurl.com'))`,
+      `!document.documentElement.innerHTML.includes('chat.whatsapp.com') && !document.documentElement.innerHTML.includes('tinyurl.com')`,
     ),
-    "WhatsApp invite should be hidden until clicked",
+    "WhatsApp invite should not be hard-coded in the page before clicking",
   );
+  whatsappInviteRequests = 0;
   await evaluate(
     `Array.from(document.querySelectorAll('main button')).find(b => b.textContent.includes('Reveal WhatsApp invite'))?.click()`,
   );
   await waitFor(
     () =>
       evaluate(
-        `Array.from(document.querySelectorAll('main a')).some(a => a.href === 'https://chat.whatsapp.com/BtOk3R3w4FPK36zMy3UmQD') && !!document.querySelector('main img[src*="whatsapp-invite"]')`,
+        `Array.from(document.querySelectorAll('main a')).some(a => a.href === '${FIXTURE_WHATSAPP_INVITE_URL}') && !!document.querySelector('main img[src^="data:image/png;base64,"]')`,
       ),
-    "WhatsApp invite link and QR revealed on click",
+    "WhatsApp invite link and QR revealed via API on click",
+  );
+  assert.equal(
+    whatsappInviteRequests,
+    1,
+    "Reveal button should call POST /api/whatsapp-invite once",
   );
   assert.ok(
     await evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`),

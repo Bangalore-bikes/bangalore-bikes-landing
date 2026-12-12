@@ -81,6 +81,7 @@ Save the 64-character hex output directly into the hosting secret store. Keep it
 | `BREVO_SMTP_LOGIN` | The SMTP login from Brevo |
 | `BREVO_SMTP_KEY` | The SMTP key from Brevo |
 | `MAIL_FROM` | A sender on a domain verified in Brevo |
+| `WHATSAPP_INVITE_URL` | The direct `https://chat.whatsapp.com/...` group invite link (server-only, never `NEXT_PUBLIC_`) |
 
 No OAuth or NextAuth variables are read by the application.
 
