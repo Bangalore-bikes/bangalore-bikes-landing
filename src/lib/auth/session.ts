@@ -35,7 +35,12 @@ export function readSessionToken(request: Request): string | null {
   return null;
 }
 
-export function isSecureRequest(request: Request): boolean {
+export function isSecureRequest(
+  request: Request,
+  options: { nodeEnv?: string } = {},
+): boolean {
+  const nodeEnv = options.nodeEnv ?? process.env.NODE_ENV;
+  if (nodeEnv === "production") return true;
   const forwarded = request.headers.get("x-forwarded-proto");
   if (forwarded) return forwarded.split(",")[0]?.trim() === "https";
   return new URL(request.url).protocol === "https:";

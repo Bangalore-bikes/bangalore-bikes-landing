@@ -14,7 +14,7 @@ import {
   writeDestinationFilters,
   type DestinationFilters,
 } from "@/lib/destinationSharing";
-import { siteOrigin } from "@/lib/siteMetadata";
+import { siteOrigin } from "@/lib/siteOrigin";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {

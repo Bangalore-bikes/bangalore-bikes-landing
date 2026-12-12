@@ -35,3 +35,25 @@ test("hashing is stable and comparison is length safe", () => {
   assert.equal(safeEqual(token, "b".repeat(43)), false);
   assert.equal(safeEqual(token, "short"), false);
 });
+
+import { isSecureRequest, serializeSessionCookie } from "../src/lib/auth/session.ts";
+
+test("session cookies always set Secure in production regardless of transport header", () => {
+  const plainHttp = new Request("http://www.bangalorebikes.com/api/account/login", {
+    headers: { "x-forwarded-proto": "http" },
+  });
+  assert.equal(isSecureRequest(plainHttp, { nodeEnv: "production" }), true);
+  assert.equal(isSecureRequest(plainHttp, { nodeEnv: "development" }), false);
+
+  const devHttpsHeader = new Request("http://localhost:3000/api/account/login", {
+    headers: { "x-forwarded-proto": "https" },
+  });
+  assert.equal(isSecureRequest(devHttpsHeader, { nodeEnv: "development" }), true);
+
+  const cookie = serializeSessionCookie("opaque-token", {
+    secure: isSecureRequest(plainHttp, { nodeEnv: "production" }),
+  });
+  assert.ok(cookie.includes("HttpOnly"));
+  assert.ok(cookie.includes("SameSite=Lax"));
+  assert.ok(cookie.includes("Secure"));
+});
