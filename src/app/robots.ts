@@ -18,6 +18,8 @@ const PRIVATE = [
   "/signup",
   "/reset",
   "/verify",
+  "/whatsapp-invite.png",
+  "/whatsapp-invite.svg",
 ];
 
 const AI_AGENTS = [

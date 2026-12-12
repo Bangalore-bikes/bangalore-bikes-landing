@@ -8,8 +8,11 @@ const coverImageUrl = z
   .trim()
   .max(2048)
   .refine(
-    (value) => value === "" || /^https:\/\/[^\s]+$/i.test(value),
-    "Cover images must use an https URL",
+    (value) =>
+      value === "" ||
+      /^https:\/\/[^\s]+$/i.test(value) ||
+      /^\/(?!\/)[^\s]+$/.test(value),
+    "Cover images must use an https URL or site-relative path",
   )
   .optional();
 

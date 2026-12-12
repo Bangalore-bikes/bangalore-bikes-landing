@@ -12,7 +12,7 @@ export const revalidate = 60;
 export default async function WikiPage() {
   const communityResources = await getCommunityResources();
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-14 px-2 py-10 sm:space-y-20 sm:px-0 sm:py-16">
+    <main className="w-full space-y-14 py-10 sm:space-y-20 sm:py-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

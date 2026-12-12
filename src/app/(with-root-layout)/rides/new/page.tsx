@@ -17,7 +17,7 @@ export default async function NewRidePage() {
   if (!viewer) redirect("/login?next=/rides/new");
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-8 py-12 sm:py-16">
+    <main className="w-full space-y-8 py-10 sm:py-16">
       <header className="space-y-3">
         <Link href="/rides" className="inline-flex min-h-10 items-center text-sm underline underline-offset-4">
           Back to community rides

@@ -6,25 +6,24 @@ import { PNG } from "pngjs";
 import { communityLinks } from "../src/lib/community.ts";
 import { parseRedditFeed } from "../src/lib/communityFeed.ts";
 
-test("both published QR images scan to the exact owner-supplied WhatsApp invites", () => {
-  for (const [name, target] of [
-    ["whatsapp-invite", communityLinks.whatsapp],
-    ["whatsapp-short-invite", communityLinks.whatsappShort],
-  ]) {
-    const png = PNG.sync.read(
-      readFileSync(new URL("../public/" + name + ".png", import.meta.url)),
-    );
-    const decoded = jsQR(
-      new Uint8ClampedArray(png.data),
-      png.width,
-      png.height,
-    );
-    assert.equal(
-      decoded?.data,
-      target,
-      name + " must be scannable and point at the real invite",
-    );
-  }
+test("published QR image scans to the direct WhatsApp invite without a third-party shortener", () => {
+  assert.equal("whatsappShort" in communityLinks, false);
+  assert.match(communityLinks.whatsapp, /^https:\/\/chat\.whatsapp\.com\//);
+  const png = PNG.sync.read(
+    readFileSync(
+      new URL("../public/whatsapp-invite.png", import.meta.url),
+    ),
+  );
+  const decoded = jsQR(
+    new Uint8ClampedArray(png.data),
+    png.width,
+    png.height,
+  );
+  assert.equal(
+    decoded?.data,
+    communityLinks.whatsapp,
+    "whatsapp-invite must be scannable and point directly at the real invite",
+  );
 });
 
 const entry = (

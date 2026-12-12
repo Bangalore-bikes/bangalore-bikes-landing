@@ -32,10 +32,17 @@ for (const path of [
   });
 }
 
-test("WhatsApp invite, downloadable QR and editor entry point work", async ({
+test("WhatsApp invite is gated behind click, has no tinyurl hop, and editor entry point works", async ({
   page,
 }) => {
   await page.goto("/join");
+  await expect(
+    page.locator('a[href*="chat.whatsapp.com"]'),
+  ).toHaveCount(0);
+  await expect(page.locator('a[href*="tinyurl.com"]')).toHaveCount(0);
+  await page
+    .getByRole("button", { name: /Reveal WhatsApp invite/i })
+    .click();
   await expect(
     page.getByRole("link", { name: "Join the WhatsApp group" }),
   ).toHaveAttribute("href", /^https:\/\/chat\.whatsapp\.com\//);

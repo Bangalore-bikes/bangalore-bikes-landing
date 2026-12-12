@@ -80,7 +80,7 @@ export default async function WikiGuidePage({
   const guide = wikiGuides.find((entry) => entry.slug === slug);
   if (!guide) notFound();
   return (
-    <main className="mx-auto w-full max-w-6xl px-2 py-10 sm:px-0 sm:py-16">
+    <main className="w-full py-10 sm:py-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -168,15 +168,15 @@ export default async function WikiGuidePage({
               <h2 className="text-xl font-semibold">Open the group invite</h2>
               <p className="mt-3 leading-relaxed text-muted-foreground">
                 Joining is optional and can share your phone number with other
-                members. This is the invite linked by the community wiki;
-                availability may change.
+                members. Reveal the direct invite link and QR code on the Join
+                page; availability may change.
               </p>
-              <a
-                href="https://tinyurl.com/bangalorebikeswa"
+              <Link
+                href="/join"
                 className="mt-4 inline-flex min-h-11 items-center underline underline-offset-4"
               >
-                Continue to the WhatsApp invitation
-              </a>
+                Go to the Join page for the WhatsApp invitation
+              </Link>
             </div>
           )}
           <section

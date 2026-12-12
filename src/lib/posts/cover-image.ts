@@ -337,7 +337,11 @@ export async function resolveCoverImageField(
 ): Promise<{ body: Record<string, unknown>; warning: string | null }> {
   const field = options.field ?? "coverImageUrl";
   const raw = body[field];
-  if (typeof raw !== "string" || raw.trim() === "") {
+  if (
+    typeof raw !== "string" ||
+    raw.trim() === "" ||
+    /^\/(?!\/)[^\s]+$/.test(raw.trim())
+  ) {
     return { body, warning: null };
   }
   try {

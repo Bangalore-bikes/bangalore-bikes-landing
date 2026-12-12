@@ -60,7 +60,7 @@
   --color-dixie-400: #ffdb1e;
   --color-dixie-500: #fcbc04;
   --color-dixie-600: #e69500;
-  --color-dixie-700: #b96604;
+  --color-dixie-700: #9f5500;
   --color-dixie-800: #964f0a;
   --color-dixie-900: #7b400c;
   --color-dixie-950: #472101;
@@ -79,7 +79,7 @@
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
+  --muted-foreground: oklch(0.49 0.016 285.938);
   --accent: oklch(0.967 0.001 286.375);
   --accent-foreground: oklch(0.21 0.006 285.885);
   --destructive: oklch(0.577 0.245 27.325);
@@ -121,7 +121,7 @@
   --color-dixie-400: #ffdb1e;
   --color-dixie-500: #fcbc04;
   --color-dixie-600: #e69500;
-  --color-dixie-700: #b96604;
+  --color-dixie-700: #9f5500;
   --color-dixie-800: #964f0a;
   --color-dixie-900: #7b400c;
   --color-dixie-950: #472101;
@@ -183,7 +183,7 @@
   --color-dixie-400: #ffdb1e;
   --color-dixie-500: #fcbc04;
   --color-dixie-600: #e69500;
-  --color-dixie-700: #b96604;
+  --color-dixie-700: #9f5500;
   --color-dixie-800: #964f0a;
   --color-dixie-900: #7b400c;
   --color-dixie-950: #472101;
@@ -192,6 +192,9 @@
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
   * {
     @apply border-border outline-ring/50;
   }

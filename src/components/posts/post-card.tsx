@@ -21,6 +21,7 @@ export function PostCard({ post, priority = false }: { post: PostRow; priority?:
           <div className="aspect-[16/9] w-full overflow-hidden bg-muted">
             <CoverImage
               src={post.coverImageUrl}
+              alt={`Cover photo for ${post.title}`}
               width={960}
               height={540}
               priority={priority}

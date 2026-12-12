@@ -542,13 +542,19 @@ try {
   );
   assert.ok(
     await evaluate(
-      `Array.from(document.querySelectorAll('main a')).some(a => a.href === 'https://chat.whatsapp.com/BtOk3R3w4FPK36zMy3UmQD')`,
+      `!Array.from(document.querySelectorAll('main a')).some(a => a.href.includes('chat.whatsapp.com') || a.href.includes('tinyurl.com'))`,
     ),
+    "WhatsApp invite should be hidden until clicked",
   );
-  assert.ok(
-    await evaluate(
-      `!!document.querySelector('main img[src*="whatsapp-invite"]')`,
-    ),
+  await evaluate(
+    `Array.from(document.querySelectorAll('main button')).find(b => b.textContent.includes('Reveal WhatsApp invite'))?.click()`,
+  );
+  await waitFor(
+    () =>
+      evaluate(
+        `Array.from(document.querySelectorAll('main a')).some(a => a.href === 'https://chat.whatsapp.com/BtOk3R3w4FPK36zMy3UmQD') && !!document.querySelector('main img[src*="whatsapp-invite"]')`,
+      ),
+    "WhatsApp invite link and QR revealed on click",
   );
   assert.ok(
     await evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`),

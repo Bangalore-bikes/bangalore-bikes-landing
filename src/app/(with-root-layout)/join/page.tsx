@@ -8,7 +8,7 @@ export const metadata = createPageMetadata("/join");
 
 export default function JoinPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl px-2 py-10 sm:px-0 sm:py-16">
+    <main className="w-full py-10 sm:py-16">
       <header className="border-b border-border pb-8 sm:pb-10">
         <h1 className="max-w-3xl text-balance text-5xl font-bold leading-none tracking-tight sm:text-7xl">
           Find your riding community.
