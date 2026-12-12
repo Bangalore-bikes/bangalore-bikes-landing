@@ -106,3 +106,40 @@ test("an unconfigured database reports 503 rather than 500", () => {
     503,
   );
 });
+
+import { SECURITY_HEADERS, httpsRedirectUrl } from "../src/lib/security/headers.ts";
+
+test("security headers cover clickjacking, MIME sniffing, referrer, permissions, HSTS and CSP", () => {
+  const map = new Map(SECURITY_HEADERS.map((h) => [h.key.toLowerCase(), h.value]));
+  assert.ok(map.get("content-security-policy")?.includes("frame-ancestors 'self'"));
+  assert.ok(map.get("content-security-policy-report-only")?.includes("default-src 'self'"));
+  assert.equal(map.get("x-frame-options"), "SAMEORIGIN");
+  assert.equal(map.get("x-content-type-options"), "nosniff");
+  assert.equal(map.get("referrer-policy"), "strict-origin-when-cross-origin");
+  assert.ok(map.get("permissions-policy")?.includes("camera=()"));
+  assert.ok(map.get("strict-transport-security")?.includes("max-age="));
+});
+
+test("HTTP-to-HTTPS redirect applies only to non-local production HTTP requests", () => {
+  const prodHttp = new Request("http://www.bangalorebikes.com/posts?tag=rides", {
+    headers: {
+      "x-forwarded-proto": "http",
+      "x-forwarded-host": "www.bangalorebikes.com",
+    },
+  });
+  assert.equal(
+    httpsRedirectUrl(prodHttp, { nodeEnv: "production" }),
+    "https://www.bangalorebikes.com/posts?tag=rides",
+  );
+  assert.equal(httpsRedirectUrl(prodHttp, { nodeEnv: "development" }), null);
+
+  const prodHttps = new Request("https://www.bangalorebikes.com/posts", {
+    headers: { "x-forwarded-proto": "https" },
+  });
+  assert.equal(httpsRedirectUrl(prodHttps, { nodeEnv: "production" }), null);
+
+  const localHttp = new Request("http://localhost:3117/login", {
+    headers: { "x-forwarded-proto": "http", host: "localhost:3117" },
+  });
+  assert.equal(httpsRedirectUrl(localHttp, { nodeEnv: "production" }), null);
+});

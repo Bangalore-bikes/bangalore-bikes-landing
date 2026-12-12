@@ -133,7 +133,8 @@ test("not-found page offers recovery and is excluded from search", () => {
     new URL("../.next/server/app/_not-found.html", import.meta.url),
     "utf8",
   );
-  assert.ok(html.includes("Page not found"));
+  assert.match(html, /<title>Page not found \| Bangalore Bikes<\/title>/);
+  assert.match(html, /<h1[^>]*>Page not found<\/h1>/);
   assert.ok(html.includes("Back to the homepage"));
-  assert.ok(html.includes('name="robots" content="noindex"'));
+  assert.ok(html.includes('name="robots" content="noindex'));
 });

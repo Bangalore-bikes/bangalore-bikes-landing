@@ -1,0 +1,5 @@
+Contact: https://github.com/Bangalore-bikes/bangalore-bikes-landing/security/advisories/new
+Contact: https://www.reddit.com/message/compose/?to=%2Fr%2Fbangalorebikes
+Canonical: https://bangalorebikes.com/.well-known/security.txt
+Preferred-Languages: en
+Expires: 2027-12-12T00:00:00.000Z
