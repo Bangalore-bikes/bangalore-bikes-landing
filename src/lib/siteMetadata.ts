@@ -54,6 +54,12 @@ export const publicPages = {
       "Day-ride destinations around Bengaluru from the community wiki: search hills, waterfalls and heritage sites by name and listed distance.",
     index: true,
   },
+  "/destinations/saved": {
+    title: "Saved places from three rider maps",
+    description:
+      "Every pin from three public Google Maps lists kept by Bengaluru riders: coordinates, straight-line distance and a direct map link for each place.",
+    index: true,
+  },
   "/maintenance": {
     title: "Motorcycle maintenance",
     description:

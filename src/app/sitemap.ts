@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
 
 import { destinationArchive, wikiGuides } from "@/data/wiki";
+import { savedPlacePages } from "@/data/saved-places";
 import {
   destinationIsIndexable,
   destinationPath,
   destinationSlugIndex,
 } from "@/lib/destinations";
+import { savedPlacePath } from "@/lib/savedPlaces";
 import { getArticles } from "@/lib/content-source";
 import { getMergedRides } from "@/lib/rides/merged";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
@@ -61,6 +63,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .map((row) => ({
         url: siteOrigin + destinationPath(slugs[row.id]),
       })),
+    ...savedPlacePages.map((place) => ({
+      url: siteOrigin + savedPlacePath(place.id),
+    })),
     ...articles.map((article) => ({
       url: siteOrigin + "/blogs/" + article.slug,
       lastModified: article.updatedAt,

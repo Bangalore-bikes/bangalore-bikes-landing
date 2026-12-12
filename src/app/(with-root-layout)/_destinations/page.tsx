@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DestinationDirectory } from "@/components/wiki/destination-directory";
+import { savedPlaces } from "@/data/saved-places";
 import { destinationArchive } from "@/data/wiki";
 import { destinationPath, destinationSlugIndex } from "@/lib/destinations";
 import { itemListJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
@@ -60,6 +61,28 @@ export default function DestinationsPage() {
         entries={destinationArchive.rows}
         columns={destinationArchive.columns}
       />
+      <section
+        aria-labelledby="saved-places-title"
+        className="rounded-xl border border-border p-6"
+      >
+        <h2 id="saved-places-title" className="text-xl font-semibold">
+          Three rider maps, in one place
+        </h2>
+        <p className="mt-3 max-w-prose leading-relaxed text-muted-foreground">
+          The 2010 worksheet is not the only record. We imported{" "}
+          {savedPlaces.places.length} pins from three public Google Maps lists
+          kept by riders here: a one-day trip list, a breakfast ride list and a
+          long want-to-go list. Every pin has coordinates, a straight-line
+          distance from Bengaluru and a direct map link, and the places we can
+          actually write about have their own notes.
+        </p>
+        <Link
+          href="/destinations/saved"
+          className="mt-4 inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+        >
+          Browse the saved places
+        </Link>
+      </section>
       <section className="border-t border-border pt-7">
         <h2 className="text-xl font-semibold">Original maps & worksheet</h2>
         <ul className="mt-4 space-y-4 text-sm">
