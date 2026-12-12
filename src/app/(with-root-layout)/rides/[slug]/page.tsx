@@ -66,7 +66,7 @@ export default async function RidePage({ params }: Props) {
   const discussionHref =
     ride.source === "community" ? ride.discussionUrl : ride.redditUrl;
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-8 py-12 sm:py-20">
+    <main className="w-full space-y-8 py-10 sm:py-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

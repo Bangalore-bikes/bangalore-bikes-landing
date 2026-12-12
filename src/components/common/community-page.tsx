@@ -18,11 +18,13 @@ export function CommunityPage({
   actionUrl = communityLinks.subreddit,
 }: CommunityPageProps) {
   return (
-    <main className="mx-auto w-full max-w-3xl py-12 sm:py-20">
-      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
-      <p className="mt-5 max-w-prose text-lg leading-relaxed text-muted-foreground">
-        {description}
-      </p>
+    <main className="w-full py-10 sm:py-16">
+      <header className="max-w-3xl">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+        <p className="mt-5 max-w-prose text-lg leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      </header>
       {children && (
         <div className="mt-8 space-y-6 leading-relaxed">{children}</div>
       )}

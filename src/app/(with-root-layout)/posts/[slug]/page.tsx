@@ -190,6 +190,7 @@ export default async function PostPage({ params }: Props) {
           <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border bg-muted">
             <CoverImage
               src={post.coverImageUrl}
+              alt={`Cover photo for ${post.title}`}
               width={1280}
               height={720}
               className="h-full w-full object-cover"

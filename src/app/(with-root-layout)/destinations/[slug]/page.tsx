@@ -133,7 +133,7 @@ export default async function DestinationPage({ params }: Props) {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-2 py-10 sm:px-0 sm:py-16">
+    <main className="w-full py-10 sm:py-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

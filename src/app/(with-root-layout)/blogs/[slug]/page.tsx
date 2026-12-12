@@ -68,7 +68,7 @@ export default async function ArticlePage({ params }: Props) {
   const article = articles.find((entry) => entry.slug === slug);
   if (!article) notFound();
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-8 py-12 sm:py-20">
+    <main className="w-full space-y-8 py-10 sm:py-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

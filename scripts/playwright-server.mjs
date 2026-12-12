@@ -106,6 +106,8 @@ try {
         NEXT_TELEMETRY_DISABLED: "1",
         VERCEL_ENV: "preview",
         AUTH_ENCRYPTION_KEY: "a6".repeat(32),
+        WHATSAPP_INVITE_URL:
+          "https://chat.whatsapp.com/FixtureInviteForAutomatedTests",
         ADMIN_EMAILS: "",
         BREVO_SMTP_KEY: "",
         BREVO_SMTP_LOGIN: "",

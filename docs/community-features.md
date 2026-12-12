@@ -2,9 +2,9 @@
 
 ## WhatsApp invitation
 
-The owner supplied both supported invite URLs. They live in `src/lib/community.ts`. The direct invitation is shown as a locally generated QR on `/join` and the homepage, with PNG/SVG downloads; a second PNG/SVG encodes the supplied short link.
+The group invite URL is kept server-side in `WHATSAPP_INVITE_URL` (never hard-coded in client bundles, JSON-LD, or static `public/` QR assets). Clicking **Reveal WhatsApp invite & QR code** on `/join` or the homepage sends a same-origin `POST /api/whatsapp-invite` request that validates the configured `https://chat.whatsapp.com/...` link, rate-limits per IP, generates the PNG and SVG QR codes locally on the server, and returns them with `Cache-Control: no-store`.
 
-Run `npm run generate:qr` after changing an invite. Both published PNGs are decoded by the test suite and compared with their exact target URLs. No external QR service is used. Joining is optional and the interface explains phone-number visibility. No claim is made that the group is always open.
+To rotate the invite link, update `WHATSAPP_INVITE_URL` in the hosting environment and redeploy—no code changes or static QR commits are required. No external QR service or URL shortener is used. Joining is optional and the interface explains phone-number visibility. No claim is made that the group is always open.
 
 ## Community posts
 

@@ -7,7 +7,7 @@ import { itemListJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 export default function DestinationsPage() {
   const slugs = destinationSlugIndex(destinationArchive.rows);
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-9 px-2 py-10 sm:px-0 sm:py-16">
+    <main className="w-full space-y-9 py-10 sm:py-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

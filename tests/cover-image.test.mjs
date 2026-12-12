@@ -226,4 +226,8 @@ test("the cover field is resolved and unresolvable links are kept with a warning
 
   const missing = { title: "No cover" };
   assert.equal((await resolveCoverImageField(missing)).body, missing);
+
+  const local = { coverImageUrl: "/hero-banner.webp" };
+  assert.equal((await resolveCoverImageField(local)).body, local);
+  assert.equal((await resolveCoverImageField(local)).warning, null);
 });
