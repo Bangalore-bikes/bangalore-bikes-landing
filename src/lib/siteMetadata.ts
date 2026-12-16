@@ -7,9 +7,9 @@ export { siteName, siteOrigin };
 
 export const publicPages = {
   "/": {
-    title: "Bangalore Bikes — Bengaluru motorcycle community",
+    title: "Bangalore Bikes — Bikes in Bangalore, Rides & Workshops",
     description:
-      "A community home for r/BangaloreBikes. Find Reddit discussions, community resources, and information for motorcycle riders across Bengaluru.",
+      "Bangalore Bikes (r/BangaloreBikes) is Bengaluru's community for motorcycle rides, 800+ bike destinations across Karnataka, trusted garages, and route logs.",
     index: true,
   },
   "/wiki": {
@@ -31,9 +31,9 @@ export const publicPages = {
     index: true,
   },
   "/rides": {
-    title: "Community rides",
+    title: "Sunday Bike Rides & Riding Groups in Bangalore",
     description:
-      "Browse community ride plans, check dates and meeting points, and follow the original r/BangaloreBikes discussions for updates.",
+      "Join Sunday morning bike rides, breakfast runs, and motorcycle riding groups in Bangalore with routes, meeting points, and rider RSVPs.",
     index: false,
   },
   "/blogs": {
@@ -43,15 +43,15 @@ export const publicPages = {
     index: false,
   },
   "/posts": {
-    title: "Rider posts",
+    title: "Bangalore Bike Ride Reports, Reviews & Road Notes",
     description:
-      "Ride reports, routes and workshop notes written by Bangalore Bikes riders, covering the roads, the seasons and the repairs that mattered.",
+      "First-hand bike reviews, weekend ride reports, highway road notes, and workshop logs written by motorcycle riders in Bangalore.",
     index: true,
   },
   "/destinations": {
-    title: "Places to ride to near Bengaluru",
+    title: "Bike Ride Destinations & Places Near Bangalore",
     description:
-      "Search and filter every place Bengaluru riders have saved on public Google Maps lists, with coordinates, straight-line distance and a direct map link.",
+      "Search 800+ bike ride destinations and weekend routes near Bangalore and across Karnataka, filtered by distance, terrain, season, and rider logs.",
     index: true,
   },
   "/destinations/archive": {
@@ -67,9 +67,9 @@ export const publicPages = {
     index: true,
   },
   "/maintenance/garages": {
-    title: "Workshop experiences",
+    title: "Bike Mechanics & Motorcycle Garages in Bangalore",
     description:
-      "Browse Bengaluru motorcycle workshop notes from r/BangaloreBikes riders, read real rider reviews, and compare questions before booking a service.",
+      "Compare trusted bike mechanics and motorcycle garages in Bangalore with attributed r/BangaloreBikes notes, verified neighbourhoods, and rider reviews.",
     index: true,
   },
   "/maintenance/manuals": {

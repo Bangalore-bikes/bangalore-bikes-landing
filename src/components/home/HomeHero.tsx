@@ -17,13 +17,13 @@ export function HomeHero({ destinationCount, guideCount }: HomeHeroProps) {
             id="home-hero-title"
             className="font-display text-[clamp(2.25rem,4.6vw,3.9rem)] font-bold leading-[1.01] tracking-[-0.03em] text-balance"
           >
-            Sunday rides and route logs out of Bengaluru.
+            Bangalore bikes, Sunday rides, and route logs.
           </h1>
         </div>
 
         <div className="lg:col-span-5 lg:pt-1">
           <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Every motorcycle and riding pace welcome.{" "}
+            Every motorcycle and riding pace welcome in Bengaluru.{" "}
             {destinationCount !== null
               ? `Explore ${destinationCount} rider-mapped destinations across Karnataka, read ${guideCount} rider guides, or roll out this weekend.`
               : `Explore rider-mapped destinations across Karnataka, read ${guideCount} rider guides, or roll out this weekend.`}

@@ -31,7 +31,7 @@ export function organizationJsonLd(): Record<string, unknown> {
     "@type": "Organization",
     "@id": ORGANIZATION_ID,
     name: siteName,
-    alternateName: "r/BangaloreBikes",
+    alternateName: ["r/BangaloreBikes", "Bikes in Bangalore", "Bengaluru Motorcycle Community"],
     url: siteOrigin,
     description:
       "A community for motorcycle riders in Bengaluru: the r/BangaloreBikes handbook, destination records, maintenance notes and rider posts.",
@@ -42,6 +42,11 @@ export function organizationJsonLd(): Record<string, unknown> {
     location: {
       "@type": "Place",
       name: "Bengaluru, Karnataka, India",
+      geo: {
+        "@type": "GeoCoordinates",
+        latitude: 12.9716,
+        longitude: 77.5946,
+      },
       address: {
         "@type": "PostalAddress",
         addressLocality: "Bengaluru",
@@ -305,6 +310,51 @@ export function faqPageFromHtmlJsonLd(
       acceptedAnswer: {
         "@type": "Answer",
         text: entry.answer,
+      },
+    })),
+  };
+}
+
+/**
+ * Lists Bengaluru motorcycle workshops with only visible directory attributes
+ * (no invented ratings or hours).
+ */
+export function workshopsJsonLd(
+  workshops: ReadonlyArray<{
+    slug: string;
+    name: string;
+    area: string;
+    summary: string;
+    specialities: string[];
+    mapUrl?: string;
+    sourceUrl?: string;
+  }>,
+): Record<string, unknown> {
+  const pageUrl = `${siteOrigin}/maintenance/garages`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "@id": `${pageUrl}#workshops`,
+    name: "Motorcycle workshops and garages in Bengaluru",
+    numberOfItems: workshops.length,
+    itemListElement: workshops.map((workshop, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      item: {
+        "@type": "MotorcycleRepair",
+        name: workshop.name,
+        description: workshop.summary,
+        url: `${pageUrl}#workshop-${workshop.slug}`,
+        areaServed: workshop.area,
+        knowsAbout: workshop.specialities,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Bengaluru",
+          addressRegion: "Karnataka",
+          addressCountry: "IN",
+        },
+        ...(workshop.mapUrl ? { hasMap: workshop.mapUrl } : {}),
+        ...(workshop.sourceUrl ? { sameAs: [workshop.sourceUrl] } : {}),
       },
     })),
   };

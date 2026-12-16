@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const origin = "https://bangalorebikes.com";
+const origin = "https://www.bangalorebikes.com";
 const guideRoutes = JSON.parse(
   readFileSync(
     new URL("../src/data/wiki-guides.json", import.meta.url),

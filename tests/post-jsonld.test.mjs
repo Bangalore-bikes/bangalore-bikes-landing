@@ -42,10 +42,10 @@ test("BlogPosting carries the fields Google and answer engines read", () => {
   assert.equal(value.dateModified, post.updatedAt);
   assert.deepEqual(value.mainEntityOfPage, {
     "@type": "WebPage",
-    "@id": "https://bangalorebikes.com/posts/nandi-hills-before-sunrise",
+    "@id": "https://www.bangalorebikes.com/posts/nandi-hills-before-sunrise",
   });
   assert.equal(value.author.name, "Asha Rao");
-  assert.equal(value.author.url, "https://bangalorebikes.com/writers/asha-rao");
+  assert.equal(value.author.url, "https://www.bangalorebikes.com/writers/asha-rao");
   assert.equal(value.publisher.name, "Bangalore Bikes");
   assert.equal(value.inLanguage, "en-IN");
   assert.equal(value.isAccessibleForFree, true);
@@ -71,7 +71,7 @@ test("breadcrumbs are ordered and absolute", () => {
     items.map((item) => item.position),
     [1, 2, 3],
   );
-  assert.equal(items[2].item, "https://bangalorebikes.com/posts/nandi-hills-before-sunrise");
+  assert.equal(items[2].item, "https://www.bangalorebikes.com/posts/nandi-hills-before-sunrise");
 });
 
 test("the script payload cannot close its own tag", () => {

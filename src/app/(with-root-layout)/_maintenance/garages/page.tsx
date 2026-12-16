@@ -9,6 +9,7 @@ import {
   type WorkshopReviewSummary,
 } from "@/lib/workshops/reviews";
 import { listWorkshopsForDirectory } from "@/lib/workshops/directory";
+import { jsonLdScript, workshopsJsonLd } from "@/lib/seo/jsonld";
 
 export const revalidate = 60;
 
@@ -31,7 +32,16 @@ export default async function GaragesPage() {
   }
 
   return (
-    <CommunityPage
+    <>
+      {workshops.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdScript(workshopsJsonLd(workshops)),
+          }}
+        />
+      )}
+      <CommunityPage
       title="Bengaluru workshops &amp; rider reviews"
       description="Start with attributed community mentions and first-hand rider reviews, not fabricated ratings. Confirm the workshop's current hours, bike support and estimate directly before visiting."
       actionLabel="Browse manufacturer manuals"
@@ -72,5 +82,6 @@ export default async function GaragesPage() {
         </Link>
       </div>
     </CommunityPage>
+    </>
   );
 }

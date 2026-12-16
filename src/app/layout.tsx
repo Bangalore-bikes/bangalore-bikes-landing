@@ -35,18 +35,34 @@ export const metadata: Metadata = {
   applicationName: siteName,
   title: { default: siteName, template: "%s | " + siteName },
   description:
-    "A community home for r/BangaloreBikes and motorcycle riders of every brand in Bengaluru.",
+    "Bangalore Bikes (r/BangaloreBikes) is Bengaluru's community for motorcycle rides, 800+ bike destinations across Karnataka, trusted garages, and route logs.",
   keywords: [
     "bangalore bikes",
+    "bikes in bangalore",
     "bengaluru motorcycle community",
     "bangalore bike rides",
-    "weekend rides from bangalore",
+    "bike riding groups bangalore",
+    "weekend bike rides from bangalore",
+    "bike mechanics bangalore",
+    "motorcycle garages bangalore",
     "karnataka motorcycle touring",
-    "motorcycle maintenance bangalore",
+    "r/BangaloreBikes",
   ],
   authors: [{ name: siteName, url: siteOrigin }],
   creator: siteName,
   publisher: siteName,
+  ...(process.env.GOOGLE_SITE_VERIFICATION || process.env.BING_SITE_VERIFICATION
+    ? {
+        verification: {
+          ...(process.env.GOOGLE_SITE_VERIFICATION
+            ? { google: process.env.GOOGLE_SITE_VERIFICATION.trim() }
+            : {}),
+          ...(process.env.BING_SITE_VERIFICATION
+            ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION.trim() } }
+            : {}),
+        },
+      }
+    : {}),
   alternates: {
     types: {
       "application/rss+xml": `${siteOrigin}/rss.xml`,

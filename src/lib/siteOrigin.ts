@@ -5,6 +5,6 @@
  */
 export const siteOrigin =
   process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "") ||
-  "https://bangalorebikes.com";
+  "https://www.bangalorebikes.com";
 
 export const siteName = "Bangalore Bikes";

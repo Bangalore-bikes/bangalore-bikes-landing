@@ -16,6 +16,7 @@ const {
   profilePageJsonLd,
   rideEventJsonLd,
   websiteJsonLd,
+  workshopsJsonLd,
 } = await import("../src/lib/seo/jsonld.ts");
 const { llmsFullTxt, llmsTxt, postMarkdown, wikiGuideMarkdown } = await import(
   "../src/lib/seo/content-mirrors.ts"
@@ -287,4 +288,25 @@ test("og image URLs carry HMAC signatures and reject unsigned or tampered inputs
     ),
     false,
   );
+});
+
+test("organizationGeo and workshopsJsonLd describe Bengaluru entities cleanly", () => {
+  const org = organizationJsonLd();
+  assert.equal(org.location.geo.latitude, 12.9716);
+  assert.equal(org.location.geo.longitude, 77.5946);
+  const list = workshopsJsonLd([
+    {
+      slug: "sample-garage",
+      name: "Sample Garage",
+      area: "East / Whitefield",
+      summary: "Community-reviewed KTM and Himalayan servicing.",
+      specialities: ["KTM", "Himalayan"],
+      mapUrl: "https://maps.google.com/?q=Whitefield",
+    },
+  ]);
+  assert.equal(list["@type"], "ItemList");
+  assert.equal(list.numberOfItems, 1);
+  assert.equal(list.itemListElement[0].item["@type"], "MotorcycleRepair");
+  assert.equal(list.itemListElement[0].item.address.addressLocality, "Bengaluru");
+  assert.equal(list.itemListElement[0].item.aggregateRating, undefined);
 });
