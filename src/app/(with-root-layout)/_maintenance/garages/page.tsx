@@ -9,9 +9,28 @@ import {
   type WorkshopReviewSummary,
 } from "@/lib/workshops/reviews";
 import { listWorkshopsForDirectory } from "@/lib/workshops/directory";
-import { jsonLdScript, workshopsJsonLd } from "@/lib/seo/jsonld";
+import { faqItemsJsonLd, jsonLdScript, workshopsJsonLd } from "@/lib/seo/jsonld";
+import { siteOrigin } from "@/lib/siteMetadata";
 
 export const revalidate = 60;
+
+const GARAGE_FAQS = [
+  {
+    question: "How does Bangalore Bikes list motorcycle workshops in Bengaluru?",
+    answer:
+      "Every garage listed starts from attributed r/BangaloreBikes community mentions across neighbourhoods like JP Nagar, Jayanagar, HSR Layout, Koramangala, and Whitefield, paired with first-hand rider reviews rather than paid listings or fabricated star averages.",
+  },
+  {
+    question: "What should I ask a bike mechanic before leaving my motorcycle?",
+    answer:
+      "Confirm experience with your exact motorcycle model, request an itemized estimate covering labour and parts before extra work starts, ask whether OEM or aftermarket spares are used, and clarify warranty terms on the invoice.",
+  },
+  {
+    question: "When should I use an authorized service centre vs an independent garage?",
+    answer:
+      "Use authorized service centres for warranty-covered motorcycles, ECU updates, and recall work; use trusted independent workshops for post-warranty periodic maintenance, fork rebuilds, chain and sprocket kits, and custom touring setups.",
+  },
+] as const;
 
 export default async function GaragesPage() {
   let summaries: Record<string, WorkshopReviewSummary> = {};
@@ -33,17 +52,18 @@ export default async function GaragesPage() {
 
   return (
     <>
-      {workshops.length > 0 && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: jsonLdScript(workshopsJsonLd(workshops)),
-          }}
-        />
-      )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript([
+            ...(workshops.length > 0 ? [workshopsJsonLd(workshops)] : []),
+            faqItemsJsonLd(GARAGE_FAQS, `${siteOrigin}/maintenance/garages`),
+          ]),
+        }}
+      />
       <CommunityPage
-      title="Bengaluru workshops &amp; rider reviews"
-      description="Start with attributed community mentions and first-hand rider reviews, not fabricated ratings. Confirm the workshop's current hours, bike support and estimate directly before visiting."
+      title="Bike mechanics &amp; motorcycle garages in Bangalore"
+      description="Start with attributed community mentions across JP Nagar, Jayanagar, HSR Layout, Koramangala, and Whitefield plus first-hand rider reviews, not fabricated ratings."
       actionLabel="Browse manufacturer manuals"
       actionUrl="/maintenance/manuals"
     >
@@ -68,6 +88,20 @@ export default async function GaragesPage() {
             cover?
           </li>
         </ul>
+      </section>
+
+      <section aria-labelledby="garage-faq-title" className="border-t border-border pt-6">
+        <h2 id="garage-faq-title" className="text-2xl font-semibold">
+          Garage directory notes
+        </h2>
+        <dl className="mt-4 space-y-4">
+          {GARAGE_FAQS.map((item) => (
+            <div key={item.question}>
+              <dt className="font-medium">{item.question}</dt>
+              <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.answer}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <div className="flex flex-wrap gap-6 text-sm">

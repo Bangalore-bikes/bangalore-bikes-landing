@@ -8,6 +8,7 @@ const ORIGIN = "https://example.test";
 const {
   ORGANIZATION_ID,
   WEBSITE_ID,
+  faqItemsJsonLd,
   faqPageFromHtmlJsonLd,
   guideArticleJsonLd,
   itemListJsonLd,
@@ -309,4 +310,20 @@ test("organizationGeo and workshopsJsonLd describe Bengaluru entities cleanly", 
   assert.equal(list.itemListElement[0].item["@type"], "MotorcycleRepair");
   assert.equal(list.itemListElement[0].item.address.addressLocality, "Bengaluru");
   assert.equal(list.itemListElement[0].item.aggregateRating, undefined);
+
+  const faq = faqItemsJsonLd(
+    [{ question: "Best rides?", answer: "Nandi Hills and Skandagiri." }],
+    `${ORIGIN}/`,
+  );
+  assert.equal(faq["@type"], "FAQPage");
+  assert.equal(faq.mainEntity.length, 1);
+
+  const digest = llmsTxt({
+    origin: ORIGIN,
+    guides: [guide],
+    destinations: [{ id: "coorg", name: "Coorg", distanceKm: 212, kind: "viewpoint" }],
+    workshops: [{ slug: "shop-a", name: "Shop A", area: "East / Whitefield", specialities: ["KTM"] }],
+  });
+  assert.ok(digest.includes(`${ORIGIN}/destinations/coorg`));
+  assert.ok(digest.includes(`${ORIGIN}/maintenance/garages#workshop-shop-a`));
 });

@@ -316,6 +316,28 @@ export function faqPageFromHtmlJsonLd(
 }
 
 /**
+ * Emits FAQPage structured data from explicit visible question/answer pairs.
+ */
+export function faqItemsJsonLd(
+  entries: ReadonlyArray<{ question: string; answer: string }>,
+  url: string,
+): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": `${url}#faq`,
+    mainEntity: entries.map((entry) => ({
+      "@type": "Question",
+      name: entry.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: entry.answer,
+      },
+    })),
+  };
+}
+
+/**
  * Lists Bengaluru motorcycle workshops with only visible directory attributes
  * (no invented ratings or hours).
  */

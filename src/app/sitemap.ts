@@ -68,30 +68,62 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             ? posts.length > 0
             : page.index,
     )
-    .map(([path]) => ({ url: siteOrigin + path }));
+    .map(([path]) => ({
+      url: siteOrigin + path,
+      changeFrequency: (path === "/" || path === "/posts" || path === "/rides"
+        ? "daily"
+        : "weekly") as "daily" | "weekly",
+      priority:
+        path === "/"
+          ? 1.0
+          : path === "/destinations" ||
+              path === "/posts" ||
+              path === "/maintenance/garages" ||
+              path === "/rides"
+            ? 0.9
+            : 0.7,
+    }));
   return [
     ...pages,
-    ...wikiGuides.map((guide) => ({ url: siteOrigin + "/wiki/" + guide.slug })),
+    ...wikiGuides.map((guide) => ({
+      url: siteOrigin + "/wiki/" + guide.slug,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     ...destinationArchive.rows.filter(destinationIsIndexable).map((row) => ({
       url: siteOrigin + destinationPath(slugs[row.id]),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
     })),
     ...articles.map((article) => ({
       url: siteOrigin + "/blogs/" + article.slug,
       lastModified: article.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
     })),
     ...rides
       .filter((ride) => ride.status !== "cancelled")
       .map((ride) => ({
         url: siteOrigin + "/rides/" + ride.slug,
         lastModified: ride.updatedAt,
+        changeFrequency: "daily" as const,
+        priority: 0.8,
       })),
     ...posts.map((post) => ({
       url: siteOrigin + "/posts/" + post.slug,
       lastModified: post.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
     })),
     ...placeIds.map((id) => ({
       url: siteOrigin + placePath(id),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
     })),
-    ...writers.map((handle) => ({ url: siteOrigin + "/writers/" + handle })),
+    ...writers.map((handle) => ({
+      url: siteOrigin + "/writers/" + handle,
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
+    })),
   ];
 }

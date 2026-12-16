@@ -18,7 +18,8 @@ import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { destinationSlugIndex } from "@/lib/destinations";
 import { listPublished, type PostRow } from "@/lib/posts/repository";
 import { rideState } from "@/lib/rides";
-import { createPageMetadata } from "@/lib/siteMetadata";
+import { faqItemsJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
+import { createPageMetadata, siteOrigin } from "@/lib/siteMetadata";
 
 export const revalidate = 60;
 export const metadata = createPageMetadata("/");
@@ -45,6 +46,29 @@ const staticPickerItems: PickerDestination[] = destinationArchive.rows.flatMap((
         },
       ],
 );
+
+const HOME_FAQS = [
+  {
+    question: "What are the best weekend bike rides near Bangalore?",
+    answer:
+      "Popular morning rides under 100 km include Nandi Hills, Skandagiri, Avalabetta, Savandurga, Manchanabele Reservoir, Chunchi Falls, Antharagange, and Devarayanadurga. Longer rides cover Shivanasamudra, B.R. Hills, Yelagiri, Horsley Hills, Coorg, Sakleshpura, and Chikkamagaluru.",
+  },
+  {
+    question: "How do I join a motorcycle riding group in Bangalore?",
+    answer:
+      "Join r/BangaloreBikes on Reddit or request an invite to the community WhatsApp group on the Join page, review the Sunday ride rules, and check the Rides page for upcoming meeting points and start times.",
+  },
+  {
+    question: "Where can I find trusted bike mechanics and garages in Bangalore?",
+    answer:
+      "Browse the Workshops & Garages directory for community-cited motorcycle repair shops across Koramangala, HSR Layout, JP Nagar, Jayanagar, and Whitefield, along with first-hand rider reviews and OEM owner manual links.",
+  },
+  {
+    question: "What bikes are welcome on Bangalore Bikes rides?",
+    answer:
+      "Every brand, engine size, and riding pace is welcome—from 110cc–150cc commuters and scooters to 300cc–650cc tourers, adventure motorcycles, and superbikes—as long as riders wear a full-face helmet, riding jacket, gloves, sturdy trousers, and closed boots.",
+  },
+] as const;
 
 export default async function Home() {
   const [rides, articles] = await Promise.all([getRides(), getArticles()]);
@@ -89,6 +113,12 @@ export default async function Home() {
 
   return (
     <main className="flex w-full flex-col gap-12 pb-12 lg:gap-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript(faqItemsJsonLd(HOME_FAQS, `${siteOrigin}/`)),
+        }}
+      />
       <noscript>
         <style>{".reveal{opacity:1!important;transform:none!important}"}</style>
       </noscript>
@@ -156,6 +186,36 @@ export default async function Home() {
       {hasUpcomingRides && <Reveal><UpcomingRides /></Reveal>}
       <Reveal><WikiHighlights destinationCount={liveDestinationCount} /></Reveal>
       {articles.length > 0 && <Reveal><LatestArticles /></Reveal>}
+
+      <Reveal as="section" aria-labelledby="home-faq-title" className="border-t border-border pt-10">
+        <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-14">
+          <div>
+            <h2
+              id="home-faq-title"
+              className="font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl"
+            >
+              Common questions
+            </h2>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Quick answers on routes out of Bengaluru, Sunday ride rules, and local workshop notes.
+            </p>
+          </div>
+          <div className="divide-y divide-border border-y border-border">
+            {HOME_FAQS.map((item) => (
+              <details key={item.question} className="group py-4">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-left text-base font-semibold sm:text-lg">
+                  <span>{item.question}</span>
+                  <span aria-hidden="true" className="text-muted-foreground transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="pt-2 pb-1 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  {item.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </Reveal>
+
       <Reveal><WhatsAppJoin /></Reveal>
     </main>
   );

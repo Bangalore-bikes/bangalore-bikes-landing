@@ -149,8 +149,27 @@ export function llmsTxt(options: {
     destination: string;
     distanceKm: number;
   }>;
+  destinations?: Array<{
+    id: string;
+    name: string;
+    distanceKm: number;
+    kind: string;
+  }>;
+  workshops?: Array<{
+    slug: string;
+    name: string;
+    area: string;
+    specialities: string[];
+  }>;
 }): string {
-  const { origin, guides, posts = [], rides = [] } = options;
+  const {
+    origin,
+    guides,
+    posts = [],
+    rides = [],
+    destinations = [],
+    workshops = [],
+  } = options;
   const lines = [
     "# Bangalore Bikes",
     "",
@@ -214,6 +233,30 @@ export function llmsTxt(options: {
     );
   }
 
+  if (destinations.length > 0) {
+    lines.push(
+      "",
+      "## Popular bike ride destinations near Bangalore",
+      "",
+      ...destinations.map(
+        (place) =>
+          `- [${place.name}](${origin}/destinations/${place.id}): ${place.kind}, ~${place.distanceKm} km from Bangalore`,
+      ),
+    );
+  }
+
+  if (workshops.length > 0) {
+    lines.push(
+      "",
+      "## Bengaluru motorcycle workshops & garages",
+      "",
+      ...workshops.map(
+        (shop) =>
+          `- [${shop.name}](${origin}/maintenance/garages#workshop-${shop.slug}): ${shop.area} (${shop.specialities.join(", ")})`,
+      ),
+    );
+  }
+
   lines.push(
     "",
     "## Machine-readable forms",
@@ -240,8 +283,17 @@ export function llmsFullTxt(options: {
   guides: WikiGuide[];
   destinationCount: number;
   posts?: Array<{ slug: string; title: string; summary: string; publishedAt: string | null }>;
+  destinations?: Array<{ id: string; name: string; distanceKm: number; kind: string; description: string | null }>;
+  workshops?: Array<{ slug: string; name: string; area: string; summary: string; specialities: string[] }>;
 }): string {
-  const { origin, guides, destinationCount, posts = [] } = options;
+  const {
+    origin,
+    guides,
+    destinationCount,
+    posts = [],
+    destinations = [],
+    workshops = [],
+  } = options;
   const parts: string[] = [
     "# Bangalore Bikes — Complete Community Reference",
     "",
@@ -276,6 +328,26 @@ export function llmsFullTxt(options: {
     for (const post of posts) {
       parts.push(
         `- [${post.title}](${origin}/posts/${post.slug}) ([markdown](${origin}/md/posts/${post.slug})): ${post.summary}`,
+      );
+    }
+    parts.push("");
+  }
+
+  if (destinations.length > 0) {
+    parts.push("## Published Bike Ride Destinations from Bangalore", "");
+    for (const place of destinations) {
+      parts.push(
+        `- [${place.name}](${origin}/destinations/${place.id}) (~${place.distanceKm} km, ${place.kind}): ${place.description ?? ""}`.trim(),
+      );
+    }
+    parts.push("");
+  }
+
+  if (workshops.length > 0) {
+    parts.push("## Bengaluru Motorcycle Workshops", "");
+    for (const shop of workshops) {
+      parts.push(
+        `- [${shop.name}](${origin}/maintenance/garages#workshop-${shop.slug}) (${shop.area}; ${shop.specialities.join(", ")}): ${shop.summary}`,
       );
     }
     parts.push("");

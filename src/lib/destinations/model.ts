@@ -64,7 +64,7 @@ export function distanceBetweenKm(
 }
 
 export function placePageTitle(place: Pick<PlaceLike, "name">): string {
-  return `${place.name} ride from Bengaluru`;
+  return `${place.name} bike ride from Bangalore | Bangalore Bikes`;
 }
 
 function truncate(text: string, limit: number): string {
@@ -74,6 +74,6 @@ function truncate(text: string, limit: number): string {
 /** Meta descriptions repeat only that place's own text and distance. */
 export function placeDescription(place: PlaceLike): string {
   const kind = placeKind(place);
-  const text = `${place.name}: a ${kind} about ${place.distanceKm} km in a straight line from central Bengaluru. ${place.description ?? ""}`;
+  const text = `${place.name}: a ${kind} about ${place.distanceKm} km in a straight line from Bangalore (Bengaluru). ${place.description ?? ""}`;
   return truncate(text.replace(/\s+/g, " ").trim(), 158);
 }

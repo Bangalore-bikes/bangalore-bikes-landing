@@ -207,7 +207,7 @@ export default async function DestinationPage({ params }: Props) {
             : ` · ${destination.distanceKm} km from Bengaluru`}
         </p>
         <h1 className="mt-3 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-          {destination.name} bike ride from Bengaluru
+          {destination.name} bike ride from Bangalore
         </h1>
         <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
           {intro}

@@ -114,11 +114,11 @@ export function PlaceDetail({
       </nav>
 
       <header>
-        <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
+        <p className="text-sm font-medium text-muted-foreground">
           {kind} · {place.distanceKm} km straight line
         </p>
         <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">
-          {place.name}
+          {place.name} bike ride from Bangalore
         </h1>
         <p className="mt-5 max-w-prose text-lg leading-relaxed text-muted-foreground">
           {place.description}

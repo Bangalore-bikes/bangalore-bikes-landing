@@ -22,6 +22,15 @@ export const Footer = () => (
       <Link href="/destinations" className="underline underline-offset-4">
         Destinations
       </Link>
+      <Link href="/destinations/archive" className="underline underline-offset-4">
+        2010 route record
+      </Link>
+      <Link href="/maintenance/garages" className="underline underline-offset-4">
+        Workshops &amp; garages
+      </Link>
+      <Link href="/maintenance/manuals" className="underline underline-offset-4">
+        Owner manuals
+      </Link>
       <Link href="/wiki" className="underline underline-offset-4">
         Community handbook
       </Link>

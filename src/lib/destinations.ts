@@ -103,9 +103,9 @@ export function destinationPageTitle(
   destination: Destination,
   slug: string,
 ): string {
-  const base = `${destination.name} bike ride from Bengaluru`;
+  const base = `${destination.name} bike ride from Bangalore | Bangalore Bikes`;
   if (slug === baseDestinationSlug(destination.name)) return base;
-  return `${destination.name} (record ${destination.sourceNumber}) bike ride from Bengaluru`;
+  return `${destination.name} (record ${destination.sourceNumber}) bike ride from Bangalore | Bangalore Bikes`;
 }
 
 /**
