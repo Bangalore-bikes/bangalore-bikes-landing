@@ -208,7 +208,9 @@
 }
 
 @theme inline {
-  --font-serif: var(--font-newsreader);
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
 }
 
 /*
@@ -338,7 +340,7 @@
   }
 
   .post-body aside[data-callout] {
-    border-inline-start: 3px solid var(--color-dixie-500);
+    border: 1px solid color-mix(in oklab, var(--color-dixie-500) 42%, transparent);
     background: color-mix(in oklab, var(--color-dixie-500) 9%, transparent);
     padding: 0.9rem 1.15rem;
     border-radius: 0.5rem;
@@ -346,7 +348,7 @@
 
   .post-body aside[data-callout="warning"],
   .post-body aside[data-callout="danger"] {
-    border-inline-start-color: var(--destructive);
+    border-color: color-mix(in oklab, var(--destructive) 42%, transparent);
     background: color-mix(in oklab, var(--destructive) 8%, transparent);
   }
 

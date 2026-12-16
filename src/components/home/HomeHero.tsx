@@ -1,108 +1,63 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
 
-type HeroStat = { label: string; value: number };
+import { Button } from "@/components/ui/button";
 
-export function HomeHero({ stats }: { stats: HeroStat[] }) {
+type HomeHeroProps = {
+  destinationCount: number;
+  guideCount: number;
+};
+
+export function HomeHero({ destinationCount, guideCount }: HomeHeroProps) {
   return (
-    <section className="pt-5 sm:pt-7">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-border pb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        <span className="text-foreground">r/BangaloreBikes</span>
-        <span className="hidden sm:inline">Bengaluru, Karnataka</span>
-        <span>Every brand, every pace</span>
-      </div>
-
-      <div className="grid gap-8 pt-8 pb-9 sm:gap-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pt-10">
+    <section aria-labelledby="home-hero-title" className="pt-6 sm:pt-8">
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-10">
         <div className="lg:col-span-7">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-dixie-700 dark:text-dixie-400">
-            Ride reports · road notes · workshop finds
-          </p>
-
-          <h1 className="mt-4 max-w-3xl text-balance text-[clamp(2.4rem,6vw,4.75rem)] font-bold leading-[0.95] tracking-[-0.045em]">
-            The road out of{" "}
-            <span className="font-serif font-normal italic tracking-[-0.02em]">
-              Bangalore
-            </span>
-            , mapped by the people who ride it.
+          <h1
+            id="home-hero-title"
+            className="font-display text-[clamp(2.25rem,4.6vw,3.9rem)] font-bold leading-[1.01] tracking-[-0.03em] text-balance"
+          >
+            Sunday rides and route logs out of Bengaluru.
           </h1>
-
-          <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Pick a distance and a month, read what riders actually recorded, then
-            show up on Sunday morning.
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Link
-              href="#plan"
-              className="group inline-flex min-h-12 items-center gap-2 bg-foreground px-6 text-sm font-semibold text-background transition-colors hover:bg-dixie hover:text-black"
-            >
-              Plan a ride
-              <ArrowRight
-                className="size-4 transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
-            <Link
-              href="/join"
-              className="inline-flex min-h-12 items-center text-sm font-semibold underline decoration-border decoration-2 underline-offset-[6px] transition-colors hover:decoration-dixie"
-            >
-              Join the community
-            </Link>
-          </div>
         </div>
 
-        <figure className="lg:col-span-5">
-          <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted sm:aspect-[16/10] lg:aspect-[5/6]">
-            <Image
-              src="/hero-banner.webp"
-              alt="Bangalore riders lined up with their motorcycles on a Sunday morning ride"
-              fill
-              priority
-              fetchPriority="high"
-              sizes="(min-width: 1024px) 480px, 100vw"
-              className="object-cover object-[center_45%]"
-            />
-            <span className="absolute left-3 top-3 bg-background/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] backdrop-blur">
-              Sunday lineup
-            </span>
-          </div>
-          <figcaption className="mt-3 flex items-center justify-between gap-4 text-xs text-muted-foreground">
-            <span>All brands welcome · photo from the subreddit</span>
-            <Link
-              href="/wiki/ride-rules"
-              className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline underline-offset-4"
+        <div className="lg:col-span-5 lg:pt-1">
+          <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Every motorcycle and riding pace welcome. Filter {destinationCount}{" "}
+            documented route records, read {guideCount} rider guides, or roll
+            out with us this weekend.
+          </p>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button
+              asChild
+              size="lg"
+              className="min-h-11 bg-dixie-400 px-6 font-semibold text-charcoal-900 hover:bg-dixie-500"
             >
-              First ride guide
-              <ArrowUpRight className="size-3" aria-hidden="true" />
-            </Link>
-          </figcaption>
-        </figure>
+              <Link href="#plan">Plan a ride</Link>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="min-h-11 px-5 font-semibold"
+            >
+              <Link href="/destinations">Browse destinations</Link>
+            </Button>
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-6 border-y border-border py-5">
-        <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
-          {stats.map((stat) => (
-            <div key={stat.label}>
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                {stat.label}
-              </dt>
-              <dd className="mt-1 text-3xl font-bold leading-none tabular-nums">
-                {stat.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <Link
-          href="/destinations"
-          className="group inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4"
-        >
-          Browse the destination archive
-          <ArrowUpRight
-            className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-dixie"
-            aria-hidden="true"
-          />
-        </Link>
+      <div className="relative mt-7 aspect-[16/9] w-full overflow-hidden rounded-lg border border-border bg-muted sm:mt-8 sm:aspect-[21/9] lg:h-[clamp(280px,43svh,440px)] lg:aspect-auto">
+        <Image
+          src="/hero-banner.webp"
+          alt="Bangalore riders lined up with their motorcycles on red Karnataka dirt before a Sunday morning ride"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="(min-width: 1280px) 1216px, calc(100vw - 2rem)"
+          className="object-cover object-[center_56%]"
+        />
       </div>
     </section>
   );

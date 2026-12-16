@@ -1,34 +1,28 @@
 import type { ReactNode } from "react";
 
 /**
- * One heading rhythm for every homepage block. The eyebrow keeps sections
- * distinguishable without stacking another row of oversized display type.
+ * Shared heading rhythm for homepage sections.
  */
 export function SectionHeading({
   id,
-  eyebrow,
+  eyebrow: _eyebrow,
   title,
   description,
   action,
 }: {
   id: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
   action?: ReactNode;
 }) {
+  void _eyebrow;
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="max-w-2xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          <span aria-hidden="true" className="mr-2 text-dixie-700 dark:text-dixie-400">
-            /
-          </span>
-          {eyebrow}
-        </p>
         <h2
           id={id}
-          className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl"
+          className="font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl"
         >
           {title}
         </h2>

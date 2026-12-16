@@ -42,6 +42,15 @@ yarn-error.log*
 # vercel
 .vercel
 
+# design skill runtime artifacts
+/.impeccable/questions/
+/.impeccable/mocks/
+/.impeccable/review/
+/.impeccable/config.local.json
+/.taste-skill/
+/.tmp/
+/.gemini/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

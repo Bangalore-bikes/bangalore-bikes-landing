@@ -63,10 +63,8 @@ export default async function Home() {
         <style>{".reveal{opacity:1!important;transform:none!important}"}</style>
       </noscript>
       <HomeHero
-        stats={[
-          { label: "Destinations", value: destinationArchive.rows.length },
-          { label: "Guides", value: wikiGuides.length },
-        ]}
+        destinationCount={destinationArchive.rows.length}
+        guideCount={wikiGuides.length}
       />
       <QuickActions />
 

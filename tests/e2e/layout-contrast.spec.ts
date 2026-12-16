@@ -41,7 +41,7 @@ for (const viewport of [
   });
 }
 
-test("light-mode hero eyebrow and muted-foreground copy meet WCAG AA 4.5:1 contrast", async ({
+test("light-mode hero heading, lead copy and primary CTA meet WCAG AA 4.5:1 contrast", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
@@ -74,22 +74,28 @@ test("light-mode hero eyebrow and muted-foreground copy meet WCAG AA 4.5:1 contr
     }
 
     const bg = getComputedStyle(document.body).backgroundColor;
-    const eyebrow = Array.from(document.querySelectorAll("p")).find((el) =>
-      el.textContent?.includes("Ride reports"),
-    );
+    const h1 = document.querySelector("h1");
     const muted = Array.from(document.querySelectorAll("p")).find((el) =>
-      el.textContent?.includes("Pick a distance and a month"),
+      el.textContent?.includes("Every motorcycle and riding pace welcome"),
+    );
+    const primaryCta = Array.from(document.querySelectorAll("a")).find((el) =>
+      el.textContent?.includes("Plan a ride"),
     );
     return {
-      eyebrow: eyebrow
-        ? contrast(getComputedStyle(eyebrow).color, bg)
-        : 0,
+      eyebrow: h1 ? contrast(getComputedStyle(h1).color, bg) : 0,
       muted: muted ? contrast(getComputedStyle(muted).color, bg) : 0,
+      cta: primaryCta
+        ? contrast(
+            getComputedStyle(primaryCta).color,
+            getComputedStyle(primaryCta).backgroundColor,
+          )
+        : 0,
     };
   });
 
   expect(ratios.eyebrow).toBeGreaterThanOrEqual(4.5);
   expect(ratios.muted).toBeGreaterThanOrEqual(4.5);
+  expect(ratios.cta).toBeGreaterThanOrEqual(4.5);
 });
 
 test("wiki WhatsApp guide does not link through tinyurl", async ({ page }) => {

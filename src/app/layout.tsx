@@ -4,25 +4,30 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import "blobatar/motion.css";
 import type { Metadata } from "next";
-import { Newsreader, Space_Grotesk } from "next/font/google";
+import { Archivo, Figtree, Source_Serif_4 } from "next/font/google";
 import { Navbar } from "@/components/common/navbar";
 import { Footer } from "@/components/common/footer";
 import { ViewTransitions } from "next-view-transitions";
 import { siteName, siteOrigin } from "@/lib/siteMetadata";
 import { jsonLdScript, organizationJsonLd, websiteJsonLd } from "@/lib/seo/jsonld";
 
-const spaceGrotesk = Space_Grotesk({
+const figtree = Figtree({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
+  variable: "--font-figtree",
+});
+
+const archivo = Archivo({
+  subsets: ["latin"],
+  variable: "--font-archivo",
+  weight: ["500", "600", "700"],
 });
 
 /**
- * One reading serif for post bodies only. UI and display stay in Space Grotesk,
- * so the editorial pages feel different without a second visual language.
+ * Reading serif reserved strictly for long-form Markdown article bodies (.post-body).
  */
-const newsreader = Newsreader({
+const sourceSerif = Source_Serif_4({
   subsets: ["latin"],
-  variable: "--font-newsreader",
+  variable: "--font-source-serif",
 });
 
 export const metadata: Metadata = {
@@ -63,7 +68,7 @@ export default function RootLayout({
     <ViewTransitions>
       <html lang="en" suppressHydrationWarning>
         <body
-          className={`${spaceGrotesk.className} ${spaceGrotesk.variable} ${newsreader.variable} antialiased`}
+          className={`${figtree.className} ${figtree.variable} ${archivo.variable} ${sourceSerif.variable} antialiased`}
         >
           <script
             type="application/ld+json"
