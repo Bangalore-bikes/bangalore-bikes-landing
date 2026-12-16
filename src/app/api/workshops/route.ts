@@ -7,6 +7,7 @@ import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
 import { notifyModerators } from "@/lib/notifications";
 import { resolveCoverImageField } from "@/lib/posts/cover-image";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { listWorkshopsForAdmin } from "@/lib/workshops/directory";
 import {
   submitWorkshop,
   workshopSubmissionSchema,
@@ -45,13 +46,14 @@ export async function POST(request: Request) {
   }
 
   try {
+    const existing = await listWorkshopsForAdmin(client).catch(() => WORKSHOPS);
     const autoPublish =
       guard.user.role === "moderator" || guard.user.trustLevel >= 1;
     const result = await submitWorkshop(client, {
       authorId: guard.user.id,
       autoPublish,
       workshop: parsed.data,
-      reservedSlugs: WORKSHOPS.map((item) => item.slug),
+      reservedSlugs: existing.map((item) => item.slug),
     });
     if (result.status === "published") {
       revalidatePath("/maintenance/garages");

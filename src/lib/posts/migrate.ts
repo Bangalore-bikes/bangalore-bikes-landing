@@ -191,6 +191,23 @@ const DDL = [
   `CREATE INDEX IF NOT EXISTS submitted_workshops_status
     ON submitted_workshops(status, created_at)`,
 
+  `CREATE TABLE IF NOT EXISTS workshops (
+    slug TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    area TEXT NOT NULL,
+    specialities TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(specialities)),
+    attribution TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    disclaimer TEXT NOT NULL,
+    map_url TEXT,
+    image_url TEXT,
+    source_url TEXT,
+    source_label TEXT,
+    published INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+  )`,
+
   `CREATE TABLE IF NOT EXISTS notifications (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

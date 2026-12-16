@@ -8,30 +8,27 @@ import {
   listWorkshopSummaries,
   type WorkshopReviewSummary,
 } from "@/lib/workshops/reviews";
-import { listPublishedSubmittedWorkshops } from "@/lib/workshops/submissions";
+import { listWorkshopsForDirectory } from "@/lib/workshops/directory";
 
 export const revalidate = 60;
 
 export default async function GaragesPage() {
   let summaries: Record<string, WorkshopReviewSummary> = {};
-  let submitted: WorkshopEntry[] = [];
+  let workshops: readonly WorkshopEntry[] = WORKSHOPS;
   if (hasDatabaseConfig()) {
     try {
       const client = getPostsClient();
-      [summaries, submitted] = await Promise.all([
+      const [loadedSummaries, loadedWorkshops] = await Promise.all([
         listWorkshopSummaries(client),
-        listPublishedSubmittedWorkshops(client),
+        listWorkshopsForDirectory(client),
       ]);
+      summaries = loadedSummaries;
+      if (loadedWorkshops.length > 0) workshops = loadedWorkshops;
     } catch {
       summaries = {};
-      submitted = [];
+      workshops = WORKSHOPS;
     }
   }
-  const seen = new Set(WORKSHOPS.map((item) => item.slug));
-  const workshops = [
-    ...WORKSHOPS,
-    ...submitted.filter((item) => !seen.has(item.slug)),
-  ];
 
   return (
     <CommunityPage

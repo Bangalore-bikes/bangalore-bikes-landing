@@ -311,3 +311,58 @@ export async function removeRideRsvp(
     args: [input.rideSlug, input.userId],
   });
 }
+
+export type CommunityRideSummary = {
+  slug: string;
+  title: string;
+  startsAt: string;
+  destination: string;
+  distanceKm: number;
+  status: "scheduled" | "cancelled";
+  authorHandle: string;
+  goingCount: number;
+  interestedCount: number;
+};
+
+export async function listCommunityRidesWithCounts(
+  client: SqlClient,
+  authorId?: string,
+): Promise<CommunityRideSummary[]> {
+  const where = authorId ? "WHERE r.author_id = ?" : "";
+  const args = authorId ? [authorId] : [];
+  const result = await client.execute({
+    sql: `SELECT r.slug, r.title, r.starts_at, r.destination, r.distance_km, r.status,
+                 u.handle AS author_handle,
+                 (SELECT COUNT(*) FROM ride_rsvps v WHERE v.ride_slug = r.slug AND v.status = 'going') AS going_count,
+                 (SELECT COUNT(*) FROM ride_rsvps v WHERE v.ride_slug = r.slug AND v.status = 'interested') AS interested_count
+          FROM community_rides r
+          JOIN users u ON u.id = r.author_id
+          ${where}
+          ORDER BY r.starts_at DESC`,
+    args,
+  });
+  return result.rows.map((row) => ({
+    slug: String(row.slug),
+    title: String(row.title),
+    startsAt: String(row.starts_at),
+    destination: String(row.destination),
+    distanceKm: Number(row.distance_km),
+    status: String(row.status) as "scheduled" | "cancelled",
+    authorHandle: String(row.author_handle),
+    goingCount: Number(row.going_count ?? 0),
+    interestedCount: Number(row.interested_count ?? 0),
+  }));
+}
+
+export async function reopenCommunityRide(
+  client: SqlClient,
+  slug: string,
+): Promise<boolean> {
+  const result = await client.execute({
+    sql: `UPDATE community_rides
+          SET status = 'scheduled', cancellation_reason = NULL, updated_at = ?
+          WHERE slug = ?`,
+    args: [new Date().toISOString(), slug],
+  });
+  return Number(result.rowsAffected ?? 0) > 0;
+}

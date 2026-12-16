@@ -224,3 +224,35 @@ export async function moderateWorkshop(
     status,
   };
 }
+
+export async function listAuthorWorkshopSubmissions(
+  client: SqlClient,
+  authorId: string,
+): Promise<
+  Array<{
+    id: string;
+    slug: string;
+    name: string;
+    area: BengaluruArea;
+    status: "pending" | "published" | "rejected";
+    moderationNote: string | null;
+    createdAt: string;
+  }>
+> {
+  const result = await client.execute({
+    sql: `SELECT id, slug, name, area, status, moderation_note, created_at
+          FROM submitted_workshops
+          WHERE author_id = ?
+          ORDER BY created_at DESC`,
+    args: [authorId],
+  });
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    slug: String(row.slug),
+    name: String(row.name),
+    area: String(row.area) as BengaluruArea,
+    status: String(row.status) as "pending" | "published" | "rejected",
+    moderationNote: row.moderation_note ? String(row.moderation_note) : null,
+    createdAt: String(row.created_at),
+  }));
+}

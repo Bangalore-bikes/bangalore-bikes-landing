@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { AdminDashboard } from "@/components/admin/admin-dashboard";
+import { AdminControlSuite } from "@/components/admin/admin-control-suite";
+import { listUsersForModeration } from "@/lib/auth/repository";
 import { getServerUser } from "@/lib/auth/server";
-import { hasDatabaseConfig } from "@/lib/db";
+import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
+import { listPendingWorkshops } from "@/lib/workshops/submissions";
 
 export const dynamic = "force-dynamic";
 
@@ -81,9 +83,21 @@ export default async function AdminPage() {
     );
   }
 
+  const client = getPostsClient();
+  const ownerEmails = (process.env.ADMIN_EMAILS ?? "").split(",");
+  const [users, pendingWorkshops] = await Promise.all([
+    listUsersForModeration(client, ownerEmails).catch(() => []),
+    listPendingWorkshops(client).catch(() => []),
+  ]);
+
   return (
     <Frame>
-      <AdminDashboard actor={`@${viewer.handle}`} />
+      <AdminControlSuite
+        actor={`@${viewer.handle}`}
+        viewerId={viewer.id}
+        initialUsers={users}
+        initialPendingWorkshops={pendingWorkshops}
+      />
     </Frame>
   );
 }

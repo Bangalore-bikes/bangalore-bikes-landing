@@ -40,6 +40,7 @@ export type DestinationFilters = {
   list?: string;
   kind?: string;
   query?: string;
+  published?: boolean;
 };
 
 /**
@@ -155,6 +156,10 @@ function filtersToSql(filters: DestinationFilters): {
   if (kind) {
     conditions.push("kind = ?");
     args.push(kind);
+  }
+  if (typeof filters.published === "boolean") {
+    conditions.push("published = ?");
+    args.push(filters.published ? 1 : 0);
   }
   const query = filters.query?.trim();
   if (query) {
@@ -406,4 +411,108 @@ export async function saveDestinations(
   }
 
   return { destinations: data.destinations.length, removed };
+}
+
+export type DestinationUpsertInput = {
+  id: string;
+  name: string;
+  kind: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  distanceKm: number;
+  description: string | null;
+  category: string | null;
+  tags: string[];
+  archivePath: string | null;
+  published: boolean;
+};
+
+export async function listDestinationsForPicker(
+  client: SqlClient,
+  limit = 1000,
+): Promise<
+  Array<{
+    id: string;
+    name: string;
+    kind: string;
+    distanceKm: number;
+    archivePath: string | null;
+    published: boolean;
+  }>
+> {
+  const result = await client.execute({
+    sql:
+      "SELECT id, name, kind, distance_km, archive_path, published FROM destinations WHERE distance_km > 0 AND " +
+      ROW_SCOPE +
+      " ORDER BY published DESC, distance_km ASC, name COLLATE NOCASE ASC LIMIT ?",
+    args: [limit],
+  });
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    name: String(row.name),
+    kind: String(row.kind),
+    distanceKm: Number(row.distance_km),
+    archivePath:
+      row.archive_path === null || row.archive_path === undefined
+        ? null
+        : String(row.archive_path),
+    published: Number(row.published) === 1,
+  }));
+}
+
+export async function upsertDestinationRecord(
+  client: SqlClient,
+  input: DestinationUpsertInput,
+): Promise<DestinationRecord> {
+  const now = new Date().toISOString();
+  await client.execute({
+    sql: `INSERT INTO destinations (
+            id, source, name, kind, address, latitude, longitude, distance_km,
+            description, category, tags, lists, ftid, mid, archive_path,
+            published, imported_at
+          ) VALUES (?, 'community', ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', NULL, NULL, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            name = excluded.name,
+            kind = excluded.kind,
+            address = excluded.address,
+            latitude = excluded.latitude,
+            longitude = excluded.longitude,
+            distance_km = excluded.distance_km,
+            description = excluded.description,
+            category = excluded.category,
+            tags = excluded.tags,
+            archive_path = excluded.archive_path,
+            published = excluded.published,
+            imported_at = excluded.imported_at`,
+    args: [
+      input.id,
+      input.name,
+      input.kind,
+      input.address,
+      input.latitude,
+      input.longitude,
+      input.distanceKm,
+      input.description,
+      input.category,
+      JSON.stringify(input.tags),
+      input.archivePath,
+      input.published ? 1 : 0,
+      now,
+    ],
+  });
+  const saved = await getDestination(client, input.id);
+  if (!saved) throw new Error("Failed to read saved destination");
+  return saved;
+}
+
+export async function deleteDestinationRecord(
+  client: SqlClient,
+  id: string,
+): Promise<boolean> {
+  const result = await client.execute({
+    sql: "DELETE FROM destinations WHERE id = ? AND " + ROW_SCOPE,
+    args: [id],
+  });
+  return Number(result.rowsAffected ?? 0) > 0;
 }

@@ -15,6 +15,7 @@ import {
 export type PickerDestination = {
   name: string;
   slug: string;
+  href: string;
   km: number;
   kind: string;
   from: string;
@@ -130,8 +131,8 @@ export function RidePicker({
       </div>
 
       <p className="mt-5 text-sm text-muted-foreground" aria-live="polite">
-        {results.length} {results.length === 1 ? "place" : "places"} match. Distances and
-        months come from the community&apos;s 2010 record, so confirm before you ride.
+        {results.length} {results.length === 1 ? "place" : "places"} match. Confirm
+        current road and weather conditions before riding.
       </p>
 
       {results.length === 0 ? (
@@ -144,7 +145,7 @@ export function RidePicker({
           {results.slice(0, 9).map((item) => (
             <li key={item.slug}>
               <Link
-                href={`/destinations/${item.slug}`}
+                href={item.href}
                 className="lift group flex h-full items-start justify-between gap-3 rounded-xl border border-border bg-card p-4"
               >
                 <span>

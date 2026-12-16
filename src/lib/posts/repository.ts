@@ -529,6 +529,48 @@ export async function submitPost(
   return toPost(row);
 }
 
+export async function unpublishOwnPost(
+  client: SqlClient,
+  options: { id: string; actorId: string; moderator?: boolean; expectedVersion: number },
+): Promise<PostRow> {
+  const current = await loadCurrent(client, options.id);
+  if (!current) throw new PostError("NOT_FOUND", "Post not found");
+  if (!options.moderator && current.authorId !== options.actorId) {
+    throw new PostError("FORBIDDEN", "Only the author can unpublish this post");
+  }
+  if (current.status !== "published") {
+    throw new PostError("BAD_STATE", "Only a published post can be unpublished");
+  }
+  if (current.version !== options.expectedVersion) {
+    throw new PostError(
+      "CONFLICT",
+      "This post changed elsewhere; reload before changing its status",
+    );
+  }
+  const now = nowIso();
+  const results = await write(client, [
+    statement(
+      `UPDATE posts
+       SET status = 'unpublished', updated_at = ?, version = version + 1
+       WHERE id = ? AND version = ? AND status = 'published'
+       RETURNING *`,
+      [now, options.id, options.expectedVersion],
+    ),
+    ...historyStatements(
+      options.id,
+      options.expectedVersion + 1,
+      options.actorId,
+      now,
+      "unpublish",
+    ),
+  ]);
+  const row = results[0].rows[0];
+  if (!row) {
+    throw new PostError("CONFLICT", "This post changed elsewhere; reload and retry");
+  }
+  return toPost(row);
+}
+
 const TRANSITIONS: Record<
   ModerationAction,
   { from: PostStatus; to: PostStatus }
@@ -749,4 +791,150 @@ export async function listRevisions(
     editorId: String(row.editor_id),
     createdAt: String(row.created_at),
   }));
+}
+
+export type AdminPostSummary = {
+  id: string;
+  slug: string;
+  title: string;
+  status: PostStatus;
+  version: number;
+  publishedAt: string | null;
+  updatedAt: string;
+  moderationNote: string | null;
+  authorName: string;
+  authorHandle: string;
+  commentCount: number;
+  usefulCount: number;
+};
+
+export async function listPostsForAdmin(
+  client: SqlClient,
+  options: { status?: string; query?: string; limit?: number; offset?: number } = {},
+): Promise<AdminPostSummary[]> {
+  const limit = Math.min(Math.max(1, options.limit ?? 50), 100);
+  const offset = Math.max(0, options.offset ?? 0);
+  const clauses: string[] = [];
+  const args: SqlValue[] = [];
+  const status = options.status?.trim();
+  if (status && status !== "all") {
+    clauses.push("p.status = ?");
+    args.push(status);
+  }
+  const q = options.query?.trim().toLowerCase();
+  if (q) {
+    const escaped = q.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+    clauses.push(
+      "(LOWER(p.title) LIKE ? ESCAPE '\\' OR LOWER(u.handle) LIKE ? ESCAPE '\\')",
+    );
+    args.push(`%${escaped}%`, `%${escaped}%`);
+  }
+  const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+  const result = await client.execute(
+    statement(
+      `SELECT p.id, p.slug, p.title, p.status, p.version, p.published_at, p.updated_at,
+              p.moderation_note, u.display_name AS author_name, u.handle AS author_handle,
+              (SELECT COUNT(*) FROM post_comments c WHERE c.post_id = p.id AND c.deleted_at IS NULL) AS comment_count,
+              (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id = p.id AND r.kind = 'useful') AS useful_count
+       FROM posts p
+       JOIN users u ON u.id = p.author_id
+       ${where}
+       ORDER BY p.updated_at DESC, p.id DESC
+       LIMIT ? OFFSET ?`,
+      [...args, limit, offset],
+    ),
+  );
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    slug: String(row.slug),
+    title: String(row.title),
+    status: String(row.status) as PostStatus,
+    version: Number(row.version),
+    publishedAt: row.published_at == null ? null : String(row.published_at),
+    updatedAt: String(row.updated_at),
+    moderationNote:
+      row.moderation_note == null ? null : String(row.moderation_note),
+    authorName: String(row.author_name),
+    authorHandle: String(row.author_handle),
+    commentCount: Number(row.comment_count ?? 0),
+    usefulCount: Number(row.useful_count ?? 0),
+  }));
+}
+
+export type AdminCommentRow = {
+  id: string;
+  postId: string;
+  postSlug: string;
+  postTitle: string;
+  authorHandle: string;
+  authorName: string;
+  body: string;
+  createdAt: string;
+};
+
+export async function listRecentCommentsForAdmin(
+  client: SqlClient,
+  limit = 40,
+): Promise<AdminCommentRow[]> {
+  const result = await client.execute(
+    statement(
+      `SELECT c.id, c.post_id, c.body_md, c.created_at,
+              p.slug AS post_slug, p.title AS post_title,
+              u.handle AS author_handle, u.display_name AS author_name
+       FROM post_comments c
+       JOIN posts p ON p.id = c.post_id
+       JOIN users u ON u.id = c.author_id
+       WHERE c.deleted_at IS NULL
+       ORDER BY c.created_at DESC
+       LIMIT ?`,
+      [limit],
+    ),
+  );
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    postId: String(row.post_id),
+    postSlug: String(row.post_slug),
+    postTitle: String(row.post_title),
+    authorHandle: String(row.author_handle),
+    authorName: String(row.author_name),
+    body: String(row.body_md),
+    createdAt: String(row.created_at),
+  }));
+}
+
+export async function deleteCommentAsAdmin(
+  client: SqlClient,
+  commentId: string,
+): Promise<boolean> {
+  const result = await client.execute(
+    statement(
+      "UPDATE post_comments SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL",
+      [nowIso(), commentId],
+    ),
+  );
+  return Number(result.rowsAffected ?? 0) > 0;
+}
+
+export async function getAuthorPostEngagement(
+  client: SqlClient,
+  authorId: string,
+): Promise<Record<string, { comments: number; useful: number }>> {
+  const result = await client.execute(
+    statement(
+      `SELECT p.id,
+              (SELECT COUNT(*) FROM post_comments c WHERE c.post_id = p.id AND c.deleted_at IS NULL) AS comment_count,
+              (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id = p.id AND r.kind = 'useful') AS useful_count
+       FROM posts p
+       WHERE p.author_id = ?`,
+      [authorId],
+    ),
+  );
+  const map: Record<string, { comments: number; useful: number }> = {};
+  for (const row of result.rows) {
+    map[String(row.id)] = {
+      comments: Number(row.comment_count ?? 0),
+      useful: Number(row.useful_count ?? 0),
+    };
+  }
+  return map;
 }

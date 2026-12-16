@@ -13,7 +13,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { WhatsAppJoin } from "@/components/common/whatsapp-join";
 import { destinationArchive, wikiGuides } from "@/data/wiki";
 import { getArticles, getRides } from "@/lib/content-source";
-import { countDestinations } from "@/lib/destinations/repository";
+import { countDestinations, listDestinationsForPicker } from "@/lib/destinations/repository";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { destinationSlugIndex } from "@/lib/destinations";
 import { listPublished, type PostRow } from "@/lib/posts/repository";
@@ -24,13 +24,20 @@ export const revalidate = 60;
 export const metadata = createPageMetadata("/");
 
 const slugs = destinationSlugIndex(destinationArchive.rows);
-const pickerItems: PickerDestination[] = destinationArchive.rows.flatMap((row) =>
+const archiveSeasonBySlug = new Map(
+  destinationArchive.rows.map((row) => [
+    slugs[row.id],
+    { from: row.cells[15]?.trim() ?? "", to: row.cells[16]?.trim() ?? "" },
+  ]),
+);
+const staticPickerItems: PickerDestination[] = destinationArchive.rows.flatMap((row) =>
   row.distanceKm === null
     ? []
     : [
         {
           name: row.name,
           slug: slugs[row.id],
+          href: `/destinations/${slugs[row.id]}`,
           km: row.distanceKm,
           kind: row.kind,
           from: row.cells[15]?.trim() ?? "",
@@ -51,14 +58,33 @@ export default async function Home() {
 
   let riderPosts: PostRow[] = [];
   let liveDestinationCount: number | null = null;
+  let pickerItems: PickerDestination[] = staticPickerItems;
   if (hasDatabaseConfig()) {
     const client = getPostsClient();
-    const [postsResult, countResult] = await Promise.all([
+    const [postsResult, countResult, dbDestinations] = await Promise.all([
       listPublished(client, { limit: 3 }).catch(() => [] as PostRow[]),
       countDestinations(client).catch(() => 0),
+      listDestinationsForPicker(client, 1000).catch(() => []),
     ]);
     riderPosts = postsResult;
     if (countResult > 0) liveDestinationCount = countResult;
+    if (dbDestinations.length > 0) {
+      pickerItems = dbDestinations.map((place) => {
+        const archiveSlug = place.archivePath?.replace(/^\/destinations\//, "") ?? place.id;
+        const season = archiveSeasonBySlug.get(archiveSlug);
+        return {
+          name: place.name,
+          slug: place.id,
+          href: place.published
+            ? `/destinations/${place.id}`
+            : place.archivePath ?? `/destinations?q=${encodeURIComponent(place.name)}`,
+          km: place.distanceKm,
+          kind: place.kind,
+          from: season?.from ?? "",
+          to: season?.to ?? "",
+        };
+      });
+    }
   }
 
   return (
@@ -78,7 +104,7 @@ export default async function Home() {
             id="where-to-ride-title"
             eyebrow="Plan"
             title="Where to ride"
-            description="Set how far you want to go and when. We filter the community's 2010 route record for you."
+            description="Set how far you want to go, a month, and a place type."
             action={
               <Link
                 href="/destinations"
