@@ -454,7 +454,7 @@ try {
     "Guide mobile overflow",
   );
   await screenshot("guide-mobile");
-  await navigate("/destinations");
+  await navigate("/destinations/archive");
   await waitFor(
     () =>
       evaluate(
@@ -563,7 +563,7 @@ try {
   console.log(
     "PASS native handbook search and reading, section navigation, all 109 destinations, original columns, search/reset and intersecting filters",
   );
-  await navigate("/destinations?q=not-a-match#place-5-nandi-hills");
+  await navigate("/destinations/archive?q=not-a-match#place-5-nandi-hills");
   await waitFor(
     () =>
       evaluate(`document.getElementById('place-5-nandi-hills')?.open === true`),

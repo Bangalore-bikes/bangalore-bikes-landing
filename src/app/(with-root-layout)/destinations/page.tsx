@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PlacesFilters } from "@/components/destinations/places-filters";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import {
   placeKind,
@@ -164,68 +165,17 @@ export default async function DestinationsPage({
             <h2 id="place-filter-title" className="sr-only">
               Search and filter places
             </h2>
-            <form
-              action="/destinations"
-              method="get"
-              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end"
-            >
-              <div>
-                <label htmlFor="place-q" className="text-sm font-medium">
-                  Search by name, address or type
-                </label>
-                <input
-                  id="place-q"
-                  name="q"
-                  type="search"
-                  defaultValue={query}
-                  maxLength={120}
-                  placeholder="Try Chunchi, dam or breakfast"
-                  className="mt-2 min-h-11 w-full rounded-md border border-input bg-background px-3 text-base"
-                />
-              </div>
-              <div>
-                <label htmlFor="place-list" className="text-sm font-medium">
-                  List
-                </label>
-                <select
-                  id="place-list"
-                  name="list"
-                  defaultValue={list}
-                  className="mt-2 min-h-11 w-full rounded-md border border-input bg-background px-3 text-base"
-                >
-                  <option value="all">All three lists</option>
-                  {lists.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.title} ({entry.placeCount})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="place-kind" className="text-sm font-medium">
-                  Type
-                </label>
-                <select
-                  id="place-kind"
-                  name="kind"
-                  defaultValue={kind}
-                  className="mt-2 min-h-11 w-full rounded-md border border-input bg-background px-3 text-base"
-                >
-                  <option value="all">Every type</option>
-                  {kinds.map((entry) => (
-                    <option key={entry} value={entry}>
-                      {entry}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button
-                type="submit"
-                className="min-h-11 rounded-md bg-dixie px-5 font-semibold text-black"
-              >
-                Apply
-              </button>
-            </form>
+            <PlacesFilters
+              initialQuery={query}
+              initialList={list}
+              initialKind={kind}
+              lists={lists.map((entry) => ({
+                id: entry.id,
+                title: entry.title,
+                placeCount: entry.placeCount,
+              }))}
+              kinds={kinds}
+            />
             {filtered && (
               <p className="mt-3 text-sm">
                 <Link
