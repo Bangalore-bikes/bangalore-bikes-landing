@@ -42,7 +42,9 @@ function archiveKey(name: string): string {
   return baseDestinationSlug(name).replace(/-/g, "");
 }
 
-export function createArchiveIndex(rows: readonly ArchiveRow[]): ArchiveIndex {
+export function createArchiveIndex(
+  rows: readonly ArchiveRow[],
+): ArchiveIndex {
   const slugs = destinationSlugIndex(rows);
   const exact = new Map<string, string>();
   for (const row of rows) {

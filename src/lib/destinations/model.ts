@@ -1,6 +1,7 @@
 /**
- * Presentation helpers for saved places. The records live in the database; the
- * helpers are pure so pages and tests can use them without a connection.
+ * Presentation helpers for saved destinations. The records live in the
+ * database; the helpers are pure so pages and tests can use them without a
+ * connection.
  */
 
 export type SavedPlaceLike = {

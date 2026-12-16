@@ -9,8 +9,8 @@ import {
 import { getArticles } from "@/lib/content-source";
 import { getMergedRides } from "@/lib/rides/merged";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
-import { listPublishedSavedPlaceIds } from "@/lib/places/repository";
-import { savedPlacePath } from "@/lib/places/model";
+import { listPublishedDestinationIds } from "@/lib/destinations/repository";
+import { savedPlacePath } from "@/lib/destinations/model";
 import { listPublished, type PostRow } from "@/lib/posts/repository";
 import {
   isPreviewDeployment,
@@ -51,7 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let savedPlaceIds: string[] = [];
   if (hasDatabaseConfig()) {
     try {
-      savedPlaceIds = await listPublishedSavedPlaceIds(getPostsClient());
+      savedPlaceIds = await listPublishedDestinationIds(getPostsClient());
     } catch {
       savedPlaceIds = [];
     }

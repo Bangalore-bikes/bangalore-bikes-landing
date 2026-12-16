@@ -9,15 +9,13 @@ import {
   savedPlaceMapsUrl,
   savedPlacePageTitle,
   savedPlacePath,
-} from "@/lib/places/model";
+} from "@/lib/destinations/model";
 import {
-  getPublishedSavedPlace,
-  listPublishedSavedPlaceIds,
-  listSavedPlaceLists,
-  nearbyPublishedSavedPlaces,
-  type SavedPlaceListRecord,
-  type SavedPlaceRecord,
-} from "@/lib/places/repository";
+  getPublishedDestination,
+  listPublishedDestinationIds,
+  nearbyPublishedDestinations,
+  type DestinationRecord,
+} from "@/lib/destinations/repository";
 import { breadcrumbJsonLd, jsonLdScript, WEBSITE_ID } from "@/lib/seo/jsonld";
 import { ogImageUrl } from "@/lib/seo/og";
 import { isPreviewDeployment, siteOrigin } from "@/lib/siteMetadata";
@@ -30,7 +28,7 @@ export const dynamicParams = true;
 export async function generateStaticParams() {
   if (!hasDatabaseConfig()) return [];
   try {
-    const ids = await listPublishedSavedPlaceIds(getPostsClient());
+    const ids = await listPublishedDestinationIds(getPostsClient());
     return ids.map((slug) => ({ slug }));
   } catch {
     return [];
@@ -43,9 +41,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: "Saved place not found", robots: { index: false } };
   }
 
-  let place: SavedPlaceRecord | null = null;
+  let place: DestinationRecord | null = null;
   try {
-    place = await getPublishedSavedPlace(getPostsClient(), slug);
+    place = await getPublishedDestination(getPostsClient(), slug);
   } catch {
     place = null;
   }
@@ -88,16 +86,12 @@ export default async function SavedPlacePage({ params }: Props) {
   if (!hasDatabaseConfig()) notFound();
 
   const client = getPostsClient();
-  let place: SavedPlaceRecord | null = null;
-  let lists: SavedPlaceListRecord[] = [];
-  let nearby: Awaited<ReturnType<typeof nearbyPublishedSavedPlaces>> = [];
+  let place: DestinationRecord | null = null;
+  let nearby: Awaited<ReturnType<typeof nearbyPublishedDestinations>> = [];
   try {
-    place = await getPublishedSavedPlace(client, slug);
+    place = await getPublishedDestination(client, slug);
     if (place) {
-      [lists, nearby] = await Promise.all([
-        listSavedPlaceLists(client),
-        nearbyPublishedSavedPlaces(client, place, 5, 90),
-      ]);
+      nearby = await nearbyPublishedDestinations(client, place, 5, 90);
     }
   } catch {
     place = null;
@@ -107,7 +101,6 @@ export default async function SavedPlacePage({ params }: Props) {
   const url = siteOrigin + savedPlacePath(place.id);
   const description = savedPlaceDescription(place);
   const kind = savedPlaceKind(place);
-  const listById = new Map(lists.map((list) => [list.id, list]));
 
   return (
     <main className="w-full space-y-9 py-10 sm:py-16">
@@ -237,30 +230,23 @@ export default async function SavedPlacePage({ params }: Props) {
                 </span>
               ) : (
                 <ul className="space-y-1">
-                  {place.lists.map((id) => {
-                    const list = listById.get(id);
-                    return (
-                      <li key={id}>
-                        {list ? (
-                          <a
-                            href={list.shareUrl}
-                            rel="noopener noreferrer"
-                            className="underline underline-offset-4"
-                          >
-                            {list.title}
-                          </a>
-                        ) : (
-                          id
-                        )}
-                        {list?.author ? (
-                          <span className="text-muted-foreground">
-                            {" "}
-                            — {list.author}
-                          </span>
-                        ) : null}
-                      </li>
-                    );
-                  })}
+                  {place.lists.map((list) => (
+                    <li key={list.id}>
+                      <a
+                        href={list.shareUrl}
+                        rel="noopener noreferrer"
+                        className="underline underline-offset-4"
+                      >
+                        {list.title}
+                      </a>
+                      {list.author ? (
+                        <span className="text-muted-foreground">
+                          {" "}
+                          — {list.author}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
                 </ul>
               )}
             </dd>

@@ -89,8 +89,14 @@ test("unfinished pages are noindex and sitemap contains only populated routes", 
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
     (match) => match[1],
   );
+  // The saved-places directory and its pages come from the database, so they
+  // are only present in a build that has one. They are checked by their own
+  // route instead of the static worksheet slug rules below.
+  const savedPrefix = origin + "/destinations/saved";
   const detailPrefix = origin + "/destinations/";
-  const detailUrls = urls.filter((url) => url.startsWith(detailPrefix));
+  const detailUrls = urls.filter(
+    (url) => url.startsWith(detailPrefix) && !url.startsWith(savedPrefix),
+  );
   assert.ok(
     detailUrls.length > 100,
     "sitemap should list the per-destination pages",
@@ -105,7 +111,12 @@ test("unfinished pages are noindex and sitemap contains only populated routes", 
     );
   }
   assert.deepEqual(
-    urls.filter((url) => !url.startsWith(detailPrefix)).sort(),
+    urls
+      .filter(
+        (url) =>
+          !url.startsWith(savedPrefix) && !url.startsWith(detailPrefix),
+      )
+      .sort(),
     indexed.map((route) => origin + route).sort(),
   );
   for (const route of routes.filter((route) => !indexed.includes(route))) {

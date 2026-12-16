@@ -6,14 +6,14 @@ import {
   savedPlaceKind,
   savedPlaceMapsUrl,
   savedPlacePath,
-} from "@/lib/places/model";
+} from "@/lib/destinations/model";
 import {
-  countSavedPlaces,
-  listSavedPlaceLists,
-  listSavedPlaces,
-  type SavedPlaceListRecord,
-  type SavedPlaceRecord,
-} from "@/lib/places/repository";
+  countDestinations,
+  listDestinationLists,
+  listDestinations,
+  type DestinationList,
+  type DestinationRecord,
+} from "@/lib/destinations/repository";
 import { itemListJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { createPageMetadata } from "@/lib/siteMetadata";
 
@@ -30,7 +30,7 @@ function pageHref(list: string, query: string, page: number): string {
   return "/destinations/saved" + (search ? "?" + search : "");
 }
 
-function internalHref(place: SavedPlaceRecord): string | null {
+function internalHref(place: DestinationRecord): string | null {
   if (place.published) return savedPlacePath(place.id);
   return place.archivePath;
 }
@@ -44,8 +44,8 @@ export default async function SavedPlacesPage({
   const query = (raw.q ?? "").trim().slice(0, 120);
   const requestedPage = Math.max(1, Number.parseInt(raw.page ?? "1", 10) || 1);
 
-  let lists: SavedPlaceListRecord[] = [];
-  let places: SavedPlaceRecord[] = [];
+  let lists: DestinationList[] = [];
+  let places: DestinationRecord[] = [];
   let total = 0;
   let libraryTotal = 0;
   let databaseReady = hasDatabaseConfig();
@@ -53,16 +53,18 @@ export default async function SavedPlacesPage({
   if (databaseReady) {
     try {
       const client = getPostsClient();
-      lists = await listSavedPlaceLists(client);
+      lists = await listDestinationLists(client);
       const list = lists.some((entry) => entry.id === raw.list)
         ? raw.list!
         : "all";
-      libraryTotal = await countSavedPlaces(client);
-      total = await countSavedPlaces(client, { list, query });
+      // "all" is the UI's sentinel for no list filter, not a list id.
+      const listFilter = list === "all" ? undefined : list;
+      libraryTotal = await countDestinations(client);
+      total = await countDestinations(client, { list: listFilter, query });
       const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
       const page = Math.min(requestedPage, totalPages);
-      places = await listSavedPlaces(client, {
-        list,
+      places = await listDestinations(client, {
+        list: listFilter,
         query,
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
@@ -84,7 +86,7 @@ export default async function SavedPlacesPage({
   const listById = new Map(lists.map((entry) => [entry.id, entry]));
   const jsonLdPlaces = places
     .map((place) => ({ place, href: internalHref(place) }))
-    .filter((entry): entry is { place: SavedPlaceRecord; href: string } =>
+    .filter((entry): entry is { place: DestinationRecord; href: string } =>
       Boolean(entry.href),
     );
 
@@ -266,12 +268,12 @@ export default async function SavedPlacesPage({
                           {place.address || "No address recorded by Google"}
                         </p>
                         <p className="mt-2 flex flex-wrap gap-2 text-xs">
-                          {place.lists.map((id) => (
+                          {place.lists.map((entry) => (
                             <span
-                              key={id}
+                              key={entry.id}
                               className="rounded-full border border-border px-2 py-0.5 text-muted-foreground"
                             >
-                              {listById.get(id)?.title ?? id}
+                              {listById.get(entry.id)?.title ?? entry.title}
                             </span>
                           ))}
                         </p>
@@ -352,9 +354,7 @@ export default async function SavedPlacesPage({
               Lists change on Google Maps and this copy does not follow along
               automatically. The directory reads the community database, which
               is refreshed with{" "}
-              <span className="font-mono text-xs">
-                npm run db:import:places
-              </span>
+              <span className="font-mono text-xs">npm run places:import</span>
               .
             </p>
           </section>
