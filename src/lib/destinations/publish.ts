@@ -4,7 +4,7 @@ import {
   destinationSlugIndex,
 } from "../destinations.ts";
 import type { Destination } from "../wiki.ts";
-import { distanceBetweenKm, type SavedPlaceLike } from "./model.ts";
+import { distanceBetweenKm, type PlaceLike } from "./model.ts";
 
 /**
  * Which saved pins get a page of their own. A pin earns a page only when the
@@ -76,7 +76,7 @@ export function archivePathForSavedPlace(
 }
 
 export type PublishableSavedPlace = Pick<
-  SavedPlaceLike,
+  PlaceLike,
   "id" | "name" | "latitude" | "longitude" | "description"
 >;
 

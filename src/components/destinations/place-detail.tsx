@@ -1,63 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
-import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import {
-  savedPlaceDescription,
-  savedPlaceKind,
-  savedPlaceMapsUrl,
-  savedPlacePageTitle,
-  savedPlacePath,
+  placeDescription,
+  placeKind,
+  placeMapsUrl,
+  placePageTitle,
+  placePath,
+  type PlaceLike,
 } from "@/lib/destinations/model";
-import {
-  getPublishedDestination,
-  listPublishedDestinationIds,
-  nearbyPublishedDestinations,
-  type DestinationRecord,
-} from "@/lib/destinations/repository";
+import type { DestinationRecord } from "@/lib/destinations/repository";
 import { breadcrumbJsonLd, jsonLdScript, WEBSITE_ID } from "@/lib/seo/jsonld";
 import { ogImageUrl } from "@/lib/seo/og";
 import { isPreviewDeployment, siteOrigin } from "@/lib/siteMetadata";
 
-type Props = { params: Promise<{ slug: string }> };
+type Nearby = Array<{ place: DestinationRecord; km: number }>;
 
-export const revalidate = 300;
-export const dynamicParams = true;
-
-export async function generateStaticParams() {
-  if (!hasDatabaseConfig()) return [];
-  try {
-    const ids = await listPublishedDestinationIds(getPostsClient());
-    return ids.map((slug) => ({ slug }));
-  } catch {
-    return [];
-  }
-}
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  if (!hasDatabaseConfig()) {
-    return { title: "Saved place not found", robots: { index: false } };
-  }
-
-  let place: DestinationRecord | null = null;
-  try {
-    place = await getPublishedDestination(getPostsClient(), slug);
-  } catch {
-    place = null;
-  }
-  if (!place) {
-    return { title: "Saved place not found", robots: { index: false } };
-  }
-
-  const url = siteOrigin + savedPlacePath(place.id);
-  const title = savedPlacePageTitle(place);
-  const description = savedPlaceDescription(place);
+/** Metadata for a place page; the route decides whether it exists. */
+export function placeMetadata(place: PlaceLike & { id: string }): Metadata {
+  const url = siteOrigin + placePath(place.id);
+  const title = placePageTitle(place);
+  const description = placeDescription(place);
   const image = ogImageUrl({
     title: place.name,
     subtitle: description,
-    kind: "Saved place",
+    kind: "Place",
   });
 
   return {
@@ -81,26 +48,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function SavedPlacePage({ params }: Props) {
-  const { slug } = await params;
-  if (!hasDatabaseConfig()) notFound();
-
-  const client = getPostsClient();
-  let place: DestinationRecord | null = null;
-  let nearby: Awaited<ReturnType<typeof nearbyPublishedDestinations>> = [];
-  try {
-    place = await getPublishedDestination(client, slug);
-    if (place) {
-      nearby = await nearbyPublishedDestinations(client, place, 5, 90);
-    }
-  } catch {
-    place = null;
-  }
-  if (!place) notFound();
-
-  const url = siteOrigin + savedPlacePath(place.id);
-  const description = savedPlaceDescription(place);
-  const kind = savedPlaceKind(place);
+export function PlaceDetail({
+  place,
+  nearby,
+}: {
+  place: DestinationRecord;
+  nearby: Nearby;
+}) {
+  const url = siteOrigin + placePath(place.id);
+  const description = placeDescription(place);
+  const kind = placeKind(place);
 
   return (
     <main className="w-full space-y-9 py-10 sm:py-16">
@@ -135,8 +92,7 @@ export default async function SavedPlacePage({ params }: Props) {
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
               { name: "Destinations", path: "/destinations" },
-              { name: "Saved places", path: "/destinations/saved" },
-              { name: place.name, path: savedPlacePath(place.id) },
+              { name: place.name, path: placePath(place.id) },
             ]),
           ]),
         }}
@@ -150,15 +106,6 @@ export default async function SavedPlacePage({ params }: Props) {
               className="inline-flex min-h-11 items-center underline underline-offset-4"
             >
               Destinations
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link
-              href="/destinations/saved"
-              className="inline-flex min-h-11 items-center underline underline-offset-4"
-            >
-              Saved places
             </Link>
           </li>
           <li aria-hidden="true">/</li>
@@ -253,7 +200,7 @@ export default async function SavedPlacePage({ params }: Props) {
           </div>
         </dl>
         <a
-          href={savedPlaceMapsUrl(place)}
+          href={placeMapsUrl(place)}
           rel="noopener noreferrer"
           className="mt-7 inline-flex min-h-11 items-center rounded-md bg-dixie px-5 font-semibold text-black"
         >
@@ -264,7 +211,7 @@ export default async function SavedPlacePage({ params }: Props) {
       {nearby.length > 0 && (
         <section aria-labelledby="nearby-title">
           <h2 id="nearby-title" className="text-2xl font-semibold">
-            Saved places within 90 km
+            Other places within 90 km
           </h2>
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {nearby.map(({ place: other, km }) => (
@@ -272,13 +219,13 @@ export default async function SavedPlacePage({ params }: Props) {
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                   <div>
                     <Link
-                      href={savedPlacePath(other.id)}
+                      href={placePath(other.id)}
                       className="text-lg font-semibold underline underline-offset-4"
                     >
                       {other.name}
                     </Link>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {savedPlaceKind(other)}
+                      {placeKind(other)}
                     </p>
                   </div>
                   <p className="text-sm tabular-nums text-muted-foreground">
@@ -294,13 +241,13 @@ export default async function SavedPlacePage({ params }: Props) {
       <section className="rounded-xl bg-secondary p-6 text-secondary-foreground">
         <h2 className="text-lg font-semibold">Before you ride out</h2>
         <p className="mt-2 max-w-prose leading-relaxed">
-          This page repeats a bookmark and a pin, nothing more. The distance is
-          a straight line, so it undercuts every road. Nobody has verified
-          access, timings, fuel or the surface. Check the route with someone who
-          rode it recently, and treat a pin on a map as a starting point.
+          This page repeats a write-up and a pin, nothing more. The distance is a
+          straight line, so it undercuts every road. Nobody has verified access,
+          timings, fuel or the surface. Check the route with someone who rode it
+          recently, and treat a pin on a map as a starting point.
         </p>
         <Link
-          href="/destinations"
+          href="/destinations/archive"
           className="mt-4 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
         >
           Read the 2010 community destination record instead

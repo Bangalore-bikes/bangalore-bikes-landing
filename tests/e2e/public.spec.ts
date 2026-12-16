@@ -75,7 +75,7 @@ test("WhatsApp invite is fetched via API on click, never hard-coded on the front
 });
 
 test("destination search, sharing and CSV export work", async ({ page }) => {
-  await page.goto("/destinations");
+  await page.goto("/destinations/archive");
   const search = page.getByRole("searchbox");
   await expect(async () => {
     await search.fill("");

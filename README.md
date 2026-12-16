@@ -7,7 +7,7 @@ The website for the [r/BangaloreBikes](https://www.reddit.com/r/bangalorebikes/)
 | Area | Path | Notes |
 | --- | --- | --- |
 | Home | `/` | Hero, quick links, ride picker (distance, month, type), community highlights |
-| Destinations | `/destinations`, `/destinations/[slug]` | 109 records from the community's 2010 worksheet, each with its own page |
+| Destinations | `/destinations`, `/destinations/archive`, `/destinations/[slug]` | Searchable directory of places saved on three public Google Maps lists, plus the community's 109-record 2010 worksheet archive |
 | Handbook | `/wiki`, `/wiki/[slug]` | Source-attributed guides with full-text search |
 | Rides | `/rides` | Organizer-confirmed rides with calendar export |
 | Maintenance | `/maintenance` | Garages and care notes |
@@ -16,7 +16,7 @@ The website for the [r/BangaloreBikes](https://www.reddit.com/r/bangalorebikes/)
 | Moderation | `/moderation`, `/admin` | Post review and managed content admin |
 | Machine-readable | `/llms.txt`, `/md/*`, `/sitemap.xml`, `/rss.xml` | Markdown mirrors are `noindex` and canonical to the HTML page |
 
-The destination figures are 2010 source values, not current route advice. Pages say so.
+The directory stores places in the `destinations` table (coordinates and a straight-line distance from central Bengaluru); a pin gets its own page only when the community record has written copy about it. The `/destinations/archive` figures are 2010 source values, not current route advice. Pages say so.
 
 ## Run it locally
 
@@ -46,7 +46,8 @@ Pull requests and pushes to `main` run these, both builds, and Chrome smoke chec
 
 ## Where content lives
 
-- Handbook guides: `src/data/wiki-guides.json`. Destinations: `src/data/wiki-destinations.json`, imported by `scripts/import-wiki-destinations.mjs` (a manual step, never a build dependency).
+- Handbook guides: `src/data/wiki-guides.json`. The 2010 worksheet archive: `src/data/wiki-destinations.json`, imported by `scripts/import-wiki-destinations.mjs` (a manual step, never a build dependency).
+- Place directory: the `destinations` table, managed with `npm run places:import` / `npm run places:export` (`scripts/destinations.mjs`). The importer accepts a Maps share link or list id, and nothing is written into the repository.
 - Resources, rides and articles: `src/data/resources.json`, `rides.json`, `articles.json`. No component edits needed. See [content maintenance](./docs/content-maintenance.md) and [ride publishing](./docs/rides.md).
 - Rider posts, accounts and comments: the database, managed through the site. See [community publishing](./docs/community-blogging.md).
 

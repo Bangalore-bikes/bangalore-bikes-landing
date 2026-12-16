@@ -19,6 +19,14 @@ import {
   relatedDestinations,
 } from "@/lib/destinations";
 import { DestinationHighlights } from "@/components/destinations/destination-highlights";
+import { PlaceDetail, placeMetadata } from "@/components/destinations/place-detail";
+import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
+import {
+  getPublishedDestination,
+  listPublishedDestinationIds,
+  nearbyPublishedDestinations,
+  type DestinationRecord,
+} from "@/lib/destinations/repository";
 import {
   breadcrumbJsonLd,
   destinationJsonLd,
@@ -33,10 +41,33 @@ const rows = destinationArchive.rows;
 const slugs = destinationSlugIndex(rows);
 const bySlug = new Map(rows.map((row) => [slugs[row.id], row]));
 
-export const dynamicParams = false;
+export const dynamicParams = true;
+export const revalidate = 300;
 
-export function generateStaticParams() {
-  return Object.values(slugs).map((slug) => ({ slug }));
+/** A published database row, or null when the slug is not a place page. */
+async function loadPlace(slug: string): Promise<DestinationRecord | null> {
+  if (!hasDatabaseConfig()) return null;
+  try {
+    return await getPublishedDestination(getPostsClient(), slug);
+  } catch {
+    return null;
+  }
+}
+
+export async function generateStaticParams() {
+  const archive = Object.values(slugs).map((slug) => ({ slug }));
+  const seen = new Set(archive.map((entry) => entry.slug));
+  let published: Array<{ slug: string }> = [];
+  if (hasDatabaseConfig()) {
+    try {
+      published = (await listPublishedDestinationIds(getPostsClient()))
+        .filter((slug) => !seen.has(slug))
+        .map((slug) => ({ slug }));
+    } catch {
+      published = [];
+    }
+  }
+  return [...archive, ...published];
 }
 
 function yesNo(value: string | undefined, recorded: string, missing: string) {
@@ -50,6 +81,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const destination = bySlug.get(slug);
   if (!destination) {
+    const place = await loadPlace(slug);
+    if (place) return placeMetadata(place);
     return { title: "Destination not found", robots: { index: false } };
   }
   const url = siteOrigin + destinationPath(slug);
@@ -89,7 +122,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function DestinationPage({ params }: Props) {
   const { slug } = await params;
   const destination = bySlug.get(slug);
-  if (!destination) notFound();
+  if (!destination) {
+    const place = await loadPlace(slug);
+    if (!place) notFound();
+    let nearby: Awaited<ReturnType<typeof nearbyPublishedDestinations>> = [];
+    try {
+      nearby = await nearbyPublishedDestinations(getPostsClient(), place, 5, 90);
+    } catch {
+      nearby = [];
+    }
+    return <PlaceDetail place={place} nearby={nearby} />;
+  }
 
   const url = siteOrigin + destinationPath(slug);
   const description = destinationDescription(destination);

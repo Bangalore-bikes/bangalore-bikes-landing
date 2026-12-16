@@ -4,10 +4,10 @@ import { DatabaseSync } from "node:sqlite";
 
 import { migrateDestinations } from "../src/lib/destinations/migrate.ts";
 import {
-  savedPlaceDescription,
-  savedPlaceKind,
-  savedPlaceMapsUrl,
-  savedPlacePath,
+  placeDescription,
+  placeKind,
+  placeMapsUrl,
+  placePath,
 } from "../src/lib/destinations/model.ts";
 import {
   archivePathForSavedPlace,
@@ -290,15 +290,15 @@ test("publication skips archive matches, excluded ids and twins", () => {
 });
 
 test("presentation helpers describe distance and kind honestly", () => {
-  assert.equal(savedPlaceKind({ category: "WATERBODY" }), "water body");
-  assert.equal(savedPlaceKind({ category: "viewpoint" }), "viewpoint");
-  assert.equal(savedPlaceKind({ category: null }), "saved place");
-  assert.equal(savedPlacePath("chunchi-falls"), "/destinations/saved/chunchi-falls");
+  assert.equal(placeKind({ category: "WATERBODY" }), "water body");
+  assert.equal(placeKind({ category: "viewpoint" }), "viewpoint");
+  assert.equal(placeKind({ category: null }), "place");
+  assert.equal(placePath("chunchi-falls"), "/destinations/chunchi-falls");
   assert.match(
-    savedPlaceMapsUrl({ latitude: 12.55, longitude: 77.43 }),
+    placeMapsUrl({ latitude: 12.55, longitude: 77.43 }),
     /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=12\.55%2C77\.43$/,
   );
-  const text = savedPlaceDescription({
+  const text = placeDescription({
     id: "x",
     name: "Chunchi Falls",
     latitude: 12.55,

@@ -16,7 +16,7 @@ const routes = [
   "/join",
   "/rides",
   "/blogs",
-  "/destinations",
+  "/destinations/archive",
   "/maintenance",
   "/maintenance/garages",
   "/maintenance/manuals",
@@ -29,6 +29,7 @@ const indexed = [
   "/contact",
   "/join",
   "/destinations",
+  "/destinations/archive",
   "/maintenance",
   "/maintenance/garages",
   "/maintenance/manuals",
@@ -89,13 +90,12 @@ test("unfinished pages are noindex and sitemap contains only populated routes", 
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
     (match) => match[1],
   );
-  // The saved-places directory and its pages come from the database, so they
-  // are only present in a build that has one. They are checked by their own
-  // route instead of the static worksheet slug rules below.
-  const savedPrefix = origin + "/destinations/saved";
+  // Place pages come from the database, so a build without one only lists the
+  // static worksheet pages. The archive listing is a route of its own.
+  const archivePath = origin + "/destinations/archive";
   const detailPrefix = origin + "/destinations/";
   const detailUrls = urls.filter(
-    (url) => url.startsWith(detailPrefix) && !url.startsWith(savedPrefix),
+    (url) => url.startsWith(detailPrefix) && url !== archivePath,
   );
   assert.ok(
     detailUrls.length > 100,
@@ -114,7 +114,7 @@ test("unfinished pages are noindex and sitemap contains only populated routes", 
     urls
       .filter(
         (url) =>
-          !url.startsWith(savedPrefix) && !url.startsWith(detailPrefix),
+          !url.startsWith(detailPrefix) || url === archivePath,
       )
       .sort(),
     indexed.map((route) => origin + route).sort(),

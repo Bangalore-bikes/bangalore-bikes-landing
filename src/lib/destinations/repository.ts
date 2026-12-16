@@ -38,10 +38,15 @@ export type DestinationRecord = {
 
 export type DestinationFilters = {
   list?: string;
+  kind?: string;
   query?: string;
 };
 
-const SAVED_SCOPE = "source <> 'worksheet'";
+/**
+ * A worksheet row, if one is ever loaded, belongs to the historical archive
+ * rather than the rider directory. The current data only holds pin rows.
+ */
+const ROW_SCOPE = "source <> 'worksheet'";
 
 const COLUMNS = `id, source, name, kind, address, latitude, longitude,
   distance_km, description, category, tags, lists, ftid, mid, archive_path,
@@ -137,7 +142,7 @@ function filtersToSql(filters: DestinationFilters): {
   clause: string;
   args: SqlValue[];
 } {
-  const conditions: string[] = [SAVED_SCOPE];
+  const conditions: string[] = [ROW_SCOPE];
   const args: SqlValue[] = [];
   const list = filters.list?.trim();
   if (list) {
@@ -145,6 +150,11 @@ function filtersToSql(filters: DestinationFilters): {
       "EXISTS (SELECT 1 FROM json_each(destinations.lists) AS j WHERE json_extract(j.value, '$.id') = ?)",
     );
     args.push(list);
+  }
+  const kind = filters.kind?.trim();
+  if (kind) {
+    conditions.push("kind = ?");
+    args.push(kind);
   }
   const query = filters.query?.trim();
   if (query) {
@@ -172,7 +182,7 @@ export async function listDestinationLists(
       MAX(json_extract(j.value, '$.shareUrl')) AS share_url,
       MAX(json_extract(j.value, '$.placeCount')) AS place_count
     FROM destinations, json_each(destinations.lists) AS j
-    WHERE destinations.${SAVED_SCOPE}
+    WHERE destinations.${ROW_SCOPE}
     GROUP BY list_id
     ORDER BY title COLLATE NOCASE`,
   });
@@ -184,6 +194,19 @@ export async function listDestinationLists(
     shareUrl: String(row.share_url ?? ""),
     placeCount: Number(row.place_count ?? 0),
   }));
+}
+
+/** The distinct kinds a visitor can filter by, in alphabetical order. */
+export async function listDestinationKinds(
+  client: SqlClient,
+): Promise<string[]> {
+  const result = await client.execute({
+    sql:
+      "SELECT kind FROM destinations WHERE " +
+      ROW_SCOPE +
+      " GROUP BY kind ORDER BY kind COLLATE NOCASE",
+  });
+  return result.rows.map((row) => String(row.kind));
 }
 
 export async function countDestinations(
@@ -224,7 +247,7 @@ export async function getDestination(
       "SELECT " +
       COLUMNS +
       " FROM destinations WHERE id = ? AND " +
-      SAVED_SCOPE +
+      ROW_SCOPE +
       " LIMIT 1",
     args: [id],
   });
@@ -241,7 +264,7 @@ export async function getPublishedDestination(
       "SELECT " +
       COLUMNS +
       " FROM destinations WHERE id = ? AND published = 1 AND " +
-      SAVED_SCOPE +
+      ROW_SCOPE +
       " LIMIT 1",
     args: [id],
   });
@@ -254,7 +277,7 @@ export async function listPublishedDestinationIds(
   const result = await client.execute({
     sql:
       "SELECT id FROM destinations WHERE published = 1 AND " +
-      SAVED_SCOPE +
+      ROW_SCOPE +
       " ORDER BY distance_km ASC, name COLLATE NOCASE ASC",
   });
   return result.rows.map((row) => String(row.id));
@@ -274,7 +297,7 @@ export async function nearbyPublishedDestinations(
       "SELECT " +
       COLUMNS +
       " FROM destinations WHERE id <> ? AND published = 1 AND " +
-      SAVED_SCOPE +
+      ROW_SCOPE +
       " AND latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?",
     args: [
       destination.id,

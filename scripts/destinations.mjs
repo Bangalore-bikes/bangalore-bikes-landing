@@ -24,7 +24,7 @@ import { baseDestinationSlug } from "../src/lib/destinations.ts";
 import { migrateDestinations } from "../src/lib/destinations/migrate.ts";
 import {
   distanceBetweenKm,
-  savedPlaceKind,
+  placeKind,
 } from "../src/lib/destinations/model.ts";
 import {
   archivePathForSavedPlace,
@@ -357,7 +357,7 @@ function finalize(rows, archive) {
     return {
       ...row,
       source: row.lists.length > 0 ? "maps" : "community",
-      kind: savedPlaceKind({ category: row.category }),
+      kind: placeKind({ category: row.category }),
       distanceKm: distanceFromBengaluru(row),
       archivePath,
       published: !archivePath && published.has(row.id),

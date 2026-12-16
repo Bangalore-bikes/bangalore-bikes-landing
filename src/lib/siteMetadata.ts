@@ -49,15 +49,15 @@ export const publicPages = {
     index: true,
   },
   "/destinations": {
-    title: "Riding destinations near Bengaluru",
+    title: "Places to ride to near Bengaluru",
     description:
-      "Day-ride destinations around Bengaluru from the community wiki: search hills, waterfalls and heritage sites by name and listed distance.",
+      "Search and filter every place Bengaluru riders have saved on public Google Maps lists, with coordinates, straight-line distance and a direct map link.",
     index: true,
   },
-  "/destinations/saved": {
-    title: "Saved motorcycle places",
+  "/destinations/archive": {
+    title: "The 2010 destination record",
     description:
-      "Places bookmarked in three public Google Maps lists kept by Bengaluru riders, with coordinates, straight-line distance and a direct map link for every pin.",
+      "The community's original 109-place Karnataka worksheet: hills, waterfalls and heritage sites with the distances, facilities and months recorded in 2010.",
     index: true,
   },
   "/maintenance": {
