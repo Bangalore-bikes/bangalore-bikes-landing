@@ -154,7 +154,7 @@ const Navbar = ({
             </div>
             <AccountMenu />
             <Button asChild>
-              <a href="/join">Join the community</a>
+              <Link href="/join">Join the community</Link>
             </Button>
           </div>
         </nav>
@@ -222,7 +222,7 @@ const Navbar = ({
                   <div className="flex flex-col gap-3">
                     <AccountLinks />
                     <Button asChild>
-                      <a href="/join">Join the community</a>
+                      <Link href="/join">Join the community</Link>
                     </Button>
                   </div>
                 </div>
@@ -253,11 +253,13 @@ const renderMenuItem = (item: MenuItem) => {
 
   return (
     <NavigationMenuItem key={item.title}>
-      <NavigationMenuLink
-        href={item.url}
-        className="group inline-flex h-10 w-max items-center justify-center px-4 py-2 text-sm font-medium transition-colors hover:text-accent-foreground"
-      >
-        {item.title}
+      <NavigationMenuLink asChild>
+        <Link
+          href={item.url}
+          className="group inline-flex h-10 w-max items-center justify-center px-4 py-2 text-sm font-medium transition-colors hover:text-accent-foreground"
+        >
+          {item.title}
+        </Link>
       </NavigationMenuLink>
     </NavigationMenuItem>
   );

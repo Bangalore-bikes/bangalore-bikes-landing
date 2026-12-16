@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 type HomeHeroProps = {
-  destinationCount: number;
+  destinationCount: number | null;
   guideCount: number;
 };
 
@@ -23,9 +23,10 @@ export function HomeHero({ destinationCount, guideCount }: HomeHeroProps) {
 
         <div className="lg:col-span-5 lg:pt-1">
           <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Every motorcycle and riding pace welcome. Filter {destinationCount}{" "}
-            documented route records, read {guideCount} rider guides, or roll
-            out with us this weekend.
+            Every motorcycle and riding pace welcome.{" "}
+            {destinationCount !== null
+              ? `Explore ${destinationCount} rider-mapped destinations across Karnataka, read ${guideCount} rider guides, or roll out this weekend.`
+              : `Explore rider-mapped destinations across Karnataka, read ${guideCount} rider guides, or roll out this weekend.`}
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">

@@ -168,7 +168,7 @@ export function llmsTxt(options: {
     "- **Who can join Bangalore Bikes?** Motorcycle riders of any brand, engine size, or experience level in and around Bengaluru.",
     `- **How do I join a group ride?** Read the [group ride guide](${origin}/wiki/ride-rules), check [upcoming rides](${origin}/rides), or join via [r/BangaloreBikes and WhatsApp](${origin}/join).`,
     `- **What should I know in an emergency?** Call national emergency services (**112**) first. Read the [emergency contacts guide](${origin}/wiki/emergency-contacts).`,
-    `- **Are destination distances live route advice?** No. The [109 destinations](${origin}/destinations) come from a 2010 community worksheet; confirm current road and fuel conditions before riding.`,
+    `- **Are destination distances live route advice?** No. The [109 destinations archive](${origin}/destinations/archive) comes from a 2010 community worksheet; confirm current road and fuel conditions before riding.`,
     "",
     "## Guides",
     "",

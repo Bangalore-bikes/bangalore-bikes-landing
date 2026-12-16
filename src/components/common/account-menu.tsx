@@ -8,10 +8,12 @@ import { NotificationBell } from "@/components/common/notification-bell";
 import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
 import { useAppDispatch, useViewer, type Viewer } from "@/hooks/use-viewer";
+import { notifyViewerChanged } from "@/lib/viewer-events";
 import { clearViewer } from "@/store/viewer-slice";
 
 async function logOut(dispatch: ReturnType<typeof useAppDispatch>) {
   dispatch(clearViewer());
+  notifyViewerChanged({ local: false });
   try {
     await fetch("/api/account/logout", {
       method: "POST",
@@ -63,7 +65,15 @@ export function AccountMenu() {
   }, [open]);
 
   if (viewer === undefined) {
-    return <div aria-hidden="true" className="h-9 w-32" />;
+    return (
+      <div
+        aria-hidden="true"
+        className="flex h-9 w-40 items-center justify-end gap-2"
+      >
+        <span className="h-9 w-16 rounded-md bg-muted/40" />
+        <span className="h-9 w-20 rounded-md bg-muted/40" />
+      </div>
+    );
   }
 
   if (!viewer) {
@@ -150,7 +160,14 @@ export function AccountMenu() {
 export function AccountLinks() {
   const viewer = useViewer();
   const dispatch = useAppDispatch();
-  if (viewer === undefined) return null;
+  if (viewer === undefined) {
+    return (
+      <div aria-hidden="true" className="flex flex-col gap-3">
+        <span className="h-10 w-full rounded-md bg-muted/40" />
+        <span className="h-10 w-full rounded-md bg-muted/40" />
+      </div>
+    );
+  }
   if (!viewer) {
     return (
       <>

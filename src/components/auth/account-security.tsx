@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAppDispatch } from "@/store/hooks";
+import { notifyViewerChanged } from "@/lib/viewer-events";
 import { clearViewer } from "@/store/viewer-slice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,6 +58,7 @@ export function AccountSecurity({
       setSetup(null);
       setRecoveryCodes(data.recoveryCodes ?? []);
       dispatch(clearViewer());
+      notifyViewerChanged({ local: false });
       setCompleted(true);
     } catch {
       setError("The connection dropped. Please try again.");

@@ -284,3 +284,27 @@ test("password change revokes the session and allows sign-in with the new passwo
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL("/account/security");
 });
+
+test("signed-in navbar state persists across route navigation without refetching session or flashing Log in", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page, "ride-author", "/");
+  await expect(page.getByRole("button", { name: /Ride Author/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Log in" })).toHaveCount(0);
+
+  let meRequests = 0;
+  page.on("request", (req) => {
+    if (new URL(req.url()).pathname === "/api/account/me") {
+      meRequests += 1;
+    }
+  });
+
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  for (const label of ["Destinations", "Maintenance", "Rides", "Bangalore Bikes"]) {
+    await nav.getByRole("link", { name: label }).click();
+    await expect(page.getByRole("button", { name: /Ride Author/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Log in" })).toHaveCount(0);
+  }
+  expect(meRequests).toBe(0);
+});

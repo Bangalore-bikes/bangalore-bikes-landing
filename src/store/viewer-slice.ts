@@ -21,30 +21,48 @@ const initialState: ViewerState = {
   user: null,
 };
 
-async function readMe(): Promise<Viewer> {
-  const response = await fetch("/api/account/me", { cache: "no-store" });
-  if (!response.ok) return null;
-  const data = (await response.json()) as { user?: Viewer };
-  return data.user ?? null;
+// Monotonic epoch prevents an older in-flight /api/account/me read from
+// overwriting a newer synchronous login, logout, or profile update.
+let viewerEpoch = 0;
+let inflightRead: Promise<{ user: Viewer; epoch: number }> | null = null;
+
+async function readMe(forceFresh = false): Promise<{ user: Viewer; epoch: number }> {
+  if (inflightRead && !forceFresh) return inflightRead;
+  const epochAtStart = viewerEpoch;
+  const run = (async () => {
+    const response = await fetch("/api/account/me", { cache: "no-store" });
+    if (!response.ok) return { user: null as Viewer, epoch: epochAtStart };
+    const data = (await response.json()) as { user?: Viewer };
+    return { user: data.user ?? null, epoch: epochAtStart };
+  })();
+  inflightRead = run;
+  try {
+    return await run;
+  } finally {
+    if (inflightRead === run) inflightRead = null;
+  }
 }
 
 /** Bootstraps the viewer once per client session; subsequent route transitions reuse cached state. */
 export const ensureViewer = createAsyncThunk<
-  Viewer,
+  { user: Viewer; epoch: number },
   void,
   { state: { viewer: ViewerState } }
 >(
   "viewer/ensure",
-  async () => readMe(),
+  async () => readMe(false),
   {
     condition: (_, { getState }) => getState().viewer.status === "idle",
   },
 );
 
 /** Forces a fresh session read after sign-in, sign-out, verification, or profile updates. */
-export const refreshViewer = createAsyncThunk<Viewer>(
+export const refreshViewer = createAsyncThunk<{ user: Viewer; epoch: number }>(
   "viewer/refresh",
-  async () => readMe(),
+  async () => {
+    viewerEpoch += 1;
+    return readMe(true);
+  },
 );
 
 const viewerSlice = createSlice({
@@ -52,10 +70,12 @@ const viewerSlice = createSlice({
   initialState,
   reducers: {
     setViewer(state, action: PayloadAction<Viewer>) {
+      viewerEpoch += 1;
       state.user = action.payload;
       state.status = "ready";
     },
     clearViewer(state) {
+      viewerEpoch += 1;
       state.user = null;
       state.status = "ready";
     },
@@ -66,20 +86,26 @@ const viewerSlice = createSlice({
         if (state.status === "idle") state.status = "loading";
       })
       .addCase(ensureViewer.fulfilled, (state, action) => {
-        state.user = action.payload;
+        if (action.payload.epoch < viewerEpoch) return;
+        state.user = action.payload.user;
         state.status = "ready";
       })
       .addCase(ensureViewer.rejected, (state) => {
-        state.user = null;
-        state.status = "ready";
+        if (state.status !== "ready") {
+          state.user = null;
+          state.status = "ready";
+        }
       })
       .addCase(refreshViewer.fulfilled, (state, action) => {
-        state.user = action.payload;
+        if (action.payload.epoch < viewerEpoch) return;
+        state.user = action.payload.user;
         state.status = "ready";
       })
       .addCase(refreshViewer.rejected, (state) => {
-        state.user = null;
-        state.status = "ready";
+        if (state.status !== "ready") {
+          state.user = null;
+          state.status = "ready";
+        }
       });
   },
 });

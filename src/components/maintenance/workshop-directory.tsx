@@ -29,7 +29,9 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { BengaluruArea, WorkshopEntry } from "@/data/workshops";
-import { useViewerState } from "@/hooks/use-viewer";
+import { useAppDispatch, useViewerState } from "@/hooks/use-viewer";
+import { notifyViewerChanged } from "@/lib/viewer-events";
+import { clearViewer } from "@/store/viewer-slice";
 import type { WorkshopReviewRow, WorkshopReviewSummary } from "@/lib/workshops/reviews";
 
 const AREAS: Array<"All" | BengaluruArea> = [
@@ -58,6 +60,7 @@ function WorkshopReviewsPanel({
   onSummaryChange: (summary: WorkshopReviewSummary) => void;
 }) {
   const endpoint = `/api/workshops/${workshopSlug}/reviews`;
+  const dispatch = useAppDispatch();
   const { status: viewerStatus, user: reduxViewer } = useViewerState();
   const [reviews, setReviews] = useState<WorkshopReviewRow[] | null>(null);
   const [apiViewer, setApiViewer] = useState<{ id: string; role: string } | null>(null);
@@ -71,10 +74,11 @@ function WorkshopReviewsPanel({
   const [error, setError] = useState<string | null>(null);
 
   const viewer =
-    apiViewer ??
-    (reduxViewer
-      ? { id: reduxViewer.id ?? "", role: reduxViewer.role }
-      : null);
+    viewerStatus === "ready"
+      ? reduxViewer
+        ? { id: reduxViewer.id ?? "", role: reduxViewer.role }
+        : null
+      : apiViewer;
 
   const syncSummary = useCallback(
     (rows: WorkshopReviewRow[]) => {
@@ -137,6 +141,10 @@ function WorkshopReviewsPanel({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
+        if (response.status === 401) {
+          dispatch(clearViewer());
+          notifyViewerChanged({ local: false });
+        }
         setError(data.message ?? "Could not save your review.");
         return;
       }

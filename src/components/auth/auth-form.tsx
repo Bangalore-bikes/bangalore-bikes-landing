@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { useAppDispatch } from "@/hooks/use-viewer";
+import { useAppDispatch, type Viewer } from "@/hooks/use-viewer";
+import { notifyViewerChanged } from "@/lib/viewer-events";
 import { fetchNotifications } from "@/store/notifications-slice";
-import { refreshViewer } from "@/store/viewer-slice";
+import { refreshViewer, setViewer } from "@/store/viewer-slice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,6 +65,7 @@ export function AuthForm({
         message?: string;
         issues?: string[];
         code?: string;
+        user?: Viewer;
       };
       if (!response.ok) {
         if (data.code === "MFA_REQUIRED") setMfaRequired(true);
@@ -77,9 +79,14 @@ export function AuthForm({
       }
       setStatus({ kind: "success", message: data.message ?? "Done." });
       if (mode === "login" || mode === "verify") {
-        await dispatch(refreshViewer());
+        if (data.user) {
+          dispatch(setViewer(data.user));
+        } else {
+          await dispatch(refreshViewer());
+        }
+        notifyViewerChanged({ local: false });
         void dispatch(fetchNotifications());
-        router.push(next);
+        router.replace(next);
         router.refresh();
       }
       if (mode === "reset-complete") {

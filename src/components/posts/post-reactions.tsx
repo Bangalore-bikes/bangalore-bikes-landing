@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useViewerState } from "@/hooks/use-viewer";
+import { useAppDispatch, useViewerState } from "@/hooks/use-viewer";
+import { notifyViewerChanged } from "@/lib/viewer-events";
+import { clearViewer } from "@/store/viewer-slice";
 
 export function PostReactions({ postId, slug }: { postId: string; slug: string }) {
   const endpoint = `/api/posts/${postId}/reactions`;
+  const dispatch = useAppDispatch();
   const { status: viewerStatus, user: viewer } = useViewerState();
   const [usefulCount, setUsefulCount] = useState(0);
   const [viewerUseful, setViewerUseful] = useState(false);
@@ -42,6 +45,11 @@ export function PostReactions({ postId, slug }: { postId: string; slug: string }
     setBusy(true);
     try {
       const response = await fetch(endpoint, { method: "POST" });
+      if (response.status === 401) {
+        dispatch(clearViewer());
+        notifyViewerChanged({ local: false });
+        return;
+      }
       if (!response.ok) return;
       const data = await response.json();
       setUsefulCount(Number(data.usefulCount ?? 0));

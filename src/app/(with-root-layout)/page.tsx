@@ -13,6 +13,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { WhatsAppJoin } from "@/components/common/whatsapp-join";
 import { destinationArchive, wikiGuides } from "@/data/wiki";
 import { getArticles, getRides } from "@/lib/content-source";
+import { countDestinations } from "@/lib/destinations/repository";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { destinationSlugIndex } from "@/lib/destinations";
 import { listPublished, type PostRow } from "@/lib/posts/repository";
@@ -49,12 +50,15 @@ export default async function Home() {
   });
 
   let riderPosts: PostRow[] = [];
+  let liveDestinationCount: number | null = null;
   if (hasDatabaseConfig()) {
-    try {
-      riderPosts = await listPublished(getPostsClient(), { limit: 3 });
-    } catch {
-      riderPosts = [];
-    }
+    const client = getPostsClient();
+    const [postsResult, countResult] = await Promise.all([
+      listPublished(client, { limit: 3 }).catch(() => [] as PostRow[]),
+      countDestinations(client).catch(() => 0),
+    ]);
+    riderPosts = postsResult;
+    if (countResult > 0) liveDestinationCount = countResult;
   }
 
   return (
@@ -63,7 +67,7 @@ export default async function Home() {
         <style>{".reveal{opacity:1!important;transform:none!important}"}</style>
       </noscript>
       <HomeHero
-        destinationCount={destinationArchive.rows.length}
+        destinationCount={liveDestinationCount}
         guideCount={wikiGuides.length}
       />
       <QuickActions />
@@ -74,17 +78,23 @@ export default async function Home() {
             id="where-to-ride-title"
             eyebrow="Plan"
             title="Where to ride"
-            description="Set how far you want to go and when. We filter the community's destination record for you."
+            description="Set how far you want to go and when. We filter the community's 2010 route record for you."
             action={
               <Link
                 href="/destinations"
                 className="text-sm font-medium underline underline-offset-4"
               >
-                All {destinationArchive.rows.length} destinations
+                {liveDestinationCount !== null
+                  ? `All ${liveDestinationCount} destinations`
+                  : "All destinations"}
               </Link>
             }
           />
-          <RidePicker items={pickerItems} total={destinationArchive.rows.length} />
+          <RidePicker
+            items={pickerItems}
+            directoryTotal={liveDestinationCount}
+            archiveTotal={destinationArchive.rows.length}
+          />
         </div>
       </Reveal>
 
@@ -118,7 +128,7 @@ export default async function Home() {
 
       <Reveal><CommunityPosts /></Reveal>
       {hasUpcomingRides && <Reveal><UpcomingRides /></Reveal>}
-      <Reveal><WikiHighlights /></Reveal>
+      <Reveal><WikiHighlights destinationCount={liveDestinationCount} /></Reveal>
       {articles.length > 0 && <Reveal><LatestArticles /></Reveal>}
       <Reveal><WhatsAppJoin /></Reveal>
     </main>

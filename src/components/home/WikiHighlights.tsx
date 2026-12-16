@@ -2,7 +2,11 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { destinationArchive } from "@/data/wiki";
 
-export function WikiHighlights() {
+export function WikiHighlights({
+  destinationCount = null,
+}: {
+  destinationCount?: number | null;
+} = {}) {
   return (
     <section
       aria-labelledby="wiki-highlights-title"
@@ -33,8 +37,9 @@ export function WikiHighlights() {
           [
             "/destinations",
             "Where shall we ride?",
-            destinationArchive.rows.length +
-              " historical destination records, searchable by name, type and listed distance.",
+            destinationCount !== null
+              ? `${destinationCount} rider-mapped destinations across Karnataka, searchable by list, terrain and distance.`
+              : `Rider-mapped destinations across Karnataka plus the ${destinationArchive.rows.length}-place 2010 worksheet.`,
           ],
           [
             "/wiki/ride-rules",

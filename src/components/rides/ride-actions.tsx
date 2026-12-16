@@ -8,7 +8,9 @@ import { useEffect, useState } from "react";
 import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useViewerState } from "@/hooks/use-viewer";
+import { useAppDispatch, useViewerState } from "@/hooks/use-viewer";
+import { notifyViewerChanged } from "@/lib/viewer-events";
+import { clearViewer } from "@/store/viewer-slice";
 import type { MergedRide, RideRsvpRow } from "@/lib/rides/community";
 import { formatRideDate } from "@/lib/rides";
 
@@ -21,6 +23,7 @@ export function RideActions({
 }) {
   const router = useRouter();
   const endpoint = `/api/rides/${ride.slug}/rsvp`;
+  const dispatch = useAppDispatch();
   const { status: viewerStatus, user: reduxViewer } = useViewerState();
   const [rsvps, setRsvps] = useState<RideRsvpRow[] | null>(null);
   const [apiViewer, setApiViewer] = useState<{
@@ -35,14 +38,15 @@ export function RideActions({
   const [error, setError] = useState<string | null>(null);
 
   const viewer =
-    apiViewer ??
-    (reduxViewer
-      ? {
-          id: reduxViewer.id ?? "",
-          bikeFlair: reduxViewer.bikeFlair ?? null,
-          role: reduxViewer.role,
-        }
-      : null);
+    viewerStatus === "ready"
+      ? reduxViewer
+        ? {
+            id: reduxViewer.id ?? "",
+            bikeFlair: reduxViewer.bikeFlair ?? null,
+            role: reduxViewer.role,
+          }
+        : null
+      : apiViewer;
 
   useEffect(() => {
     let active = true;
@@ -84,6 +88,10 @@ export function RideActions({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
+        if (response.status === 401) {
+          dispatch(clearViewer());
+          notifyViewerChanged({ local: false });
+        }
         setError(data.message ?? "Could not update RSVP.");
         return;
       }
@@ -102,6 +110,10 @@ export function RideActions({
       const response = await fetch(endpoint, { method: "DELETE" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
+        if (response.status === 401) {
+          dispatch(clearViewer());
+          notifyViewerChanged({ local: false });
+        }
         setError(data.message ?? "Could not remove RSVP.");
         return;
       }

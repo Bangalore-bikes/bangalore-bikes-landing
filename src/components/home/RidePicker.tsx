@@ -39,10 +39,12 @@ function inSeason(item: PickerDestination, month: number): boolean {
 /** Filters the 2010 destination record by distance, month and type. Not current advice. */
 export function RidePicker({
   items,
-  total,
+  directoryTotal,
+  archiveTotal,
 }: {
   items: PickerDestination[];
-  total: number;
+  directoryTotal: number | null;
+  archiveTotal: number;
 }) {
   const [maxIndex, setMaxIndex] = useState(1);
   const [month, setMonth] = useState(() => new Date().getMonth());
@@ -161,12 +163,22 @@ export function RidePicker({
         </ul>
       )}
 
-      <Link
-        href="/destinations"
-        className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium underline underline-offset-4"
-      >
-        Browse all {total} destinations
-      </Link>
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <Link
+          href="/destinations"
+          className="inline-flex min-h-11 items-center gap-2 font-medium underline underline-offset-4"
+        >
+          {directoryTotal !== null
+            ? `Browse all ${directoryTotal} destinations`
+            : "Browse all destinations"}
+        </Link>
+        <Link
+          href="/destinations/archive"
+          className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          View the {archiveTotal}-place 2010 worksheet
+        </Link>
+      </div>
     </div>
   );
 }

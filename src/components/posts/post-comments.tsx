@@ -7,7 +7,9 @@ import { Avatar } from "@/components/user/avatar";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useViewerState } from "@/hooks/use-viewer";
+import { useAppDispatch, useViewerState } from "@/hooks/use-viewer";
+import { notifyViewerChanged } from "@/lib/viewer-events";
+import { clearViewer } from "@/store/viewer-slice";
 
 type Comment = {
   id: string;
@@ -36,6 +38,7 @@ function when(iso: string): string {
 
 export function PostComments({ postId, slug }: { postId: string; slug: string }) {
   const endpoint = `/api/posts/${postId}/comments`;
+  const dispatch = useAppDispatch();
   const { status: viewerStatus, user: reduxViewer } = useViewerState();
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [apiViewer, setApiViewer] = useState<Viewer>(null);
@@ -44,10 +47,11 @@ export function PostComments({ postId, slug }: { postId: string; slug: string })
   const [error, setError] = useState<string | null>(null);
 
   const viewer: Viewer =
-    apiViewer ??
-    (reduxViewer
-      ? { id: reduxViewer.id ?? "", role: reduxViewer.role }
-      : null);
+    viewerStatus === "ready"
+      ? reduxViewer
+        ? { id: reduxViewer.id ?? "", role: reduxViewer.role }
+        : null
+      : apiViewer;
 
   const load = useCallback(async () => {
     try {
@@ -71,6 +75,10 @@ export function PostComments({ postId, slug }: { postId: string; slug: string })
       const response = await fetch(url, init);
       const data = await response.json();
       if (!response.ok) {
+        if (response.status === 401) {
+          dispatch(clearViewer());
+          notifyViewerChanged({ local: false });
+        }
         setError(data.message ?? "Something went wrong. Try again.");
         return false;
       }

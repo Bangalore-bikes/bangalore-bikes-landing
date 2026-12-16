@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAppDispatch } from "@/hooks/use-viewer";
-import { VIEWER_UPDATED } from "@/lib/viewer-events";
+import { notifyViewerChanged } from "@/lib/viewer-events";
 import { refreshViewer } from "@/store/viewer-slice";
 
 type ProfileUser = {
@@ -77,7 +77,7 @@ export function ProfileForm({ user }: { user: ProfileUser }) {
       setBikeImageUrl(data.user.bikeImageUrl ?? "");
       setStatus("Saved");
       void dispatch(refreshViewer());
-      window.dispatchEvent(new Event(VIEWER_UPDATED));
+      notifyViewerChanged({ local: false });
       router.refresh();
     } catch {
       setError("The network dropped the save. Try again.");
