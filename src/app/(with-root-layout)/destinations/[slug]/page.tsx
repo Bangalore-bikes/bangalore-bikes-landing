@@ -18,9 +18,12 @@ import {
   nearbyReferences,
   relatedDestinations,
 } from "@/lib/destinations";
+import { ShareStrip } from "@/components/common/share-strip";
 import { DestinationHighlights } from "@/components/destinations/destination-highlights";
 import { PlaceDetail, placeMetadata } from "@/components/destinations/place-detail";
+import { CoverImage } from "@/components/posts/cover-image";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
+import { fallbackDestinationPhoto } from "@/lib/destinations/fallback-photo";
 import {
   getPublishedDestination,
   listPublishedDestinationIds,
@@ -212,7 +215,23 @@ export default async function DestinationPage({ params }: Props) {
         <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
           {intro}
         </p>
+        <div className="mt-6 overflow-hidden rounded-xl border border-border bg-muted">
+          <div className="aspect-[16/9] w-full">
+            <CoverImage
+              src={fallbackDestinationPhoto(destination.kind, destination.name)}
+              alt={`${destination.name} — ${kind} bike ride destination near Bangalore`}
+              width={1200}
+              height={675}
+              className="h-full w-full object-cover"
+              priority
+            />
+          </div>
+        </div>
       </header>
+
+      <div className="mt-6">
+        <ShareStrip url={url} title={`${destination.name} bike ride from Bangalore`} />
+      </div>
 
       <DestinationHighlights
         km={destination.distanceKm}

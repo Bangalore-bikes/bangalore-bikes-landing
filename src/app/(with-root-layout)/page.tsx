@@ -13,6 +13,8 @@ import { Reveal } from "@/components/motion/reveal";
 import { WhatsAppJoin } from "@/components/common/whatsapp-join";
 import { destinationArchive, wikiGuides } from "@/data/wiki";
 import { getArticles, getRides } from "@/lib/content-source";
+import { ROUTE_COLLECTIONS } from "@/lib/destinations/collections";
+import { fallbackDestinationPhoto } from "@/lib/destinations/fallback-photo";
 import { countDestinations, listDestinationsForPicker } from "@/lib/destinations/repository";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import { destinationSlugIndex } from "@/lib/destinations";
@@ -41,6 +43,7 @@ const staticPickerItems: PickerDestination[] = destinationArchive.rows.flatMap((
           href: `/destinations/${slugs[row.id]}`,
           km: row.distanceKm,
           kind: row.kind,
+          imageUrl: fallbackDestinationPhoto(row.kind, row.name),
           from: row.cells[15]?.trim() ?? "",
           to: row.cells[16]?.trim() ?? "",
         },
@@ -104,6 +107,7 @@ export default async function Home() {
             : place.archivePath ?? `/destinations?q=${encodeURIComponent(place.name)}`,
           km: place.distanceKm,
           kind: place.kind,
+          imageUrl: place.imageUrl ?? fallbackDestinationPhoto(place.kind, place.name),
           from: season?.from ?? "",
           to: season?.to ?? "",
         };
@@ -151,6 +155,18 @@ export default async function Home() {
             directoryTotal={liveDestinationCount}
             archiveTotal={destinationArchive.rows.length}
           />
+          <div className="mt-6 flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-medium text-muted-foreground">Explore route collections:</span>
+            {ROUTE_COLLECTIONS.map((col) => (
+              <Link
+                key={col.slug}
+                href={`/routes/${col.slug}`}
+                className="rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+              >
+                {col.label}
+              </Link>
+            ))}
+          </div>
         </div>
       </Reveal>
 

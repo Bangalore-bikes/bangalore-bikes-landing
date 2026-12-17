@@ -444,12 +444,13 @@ export async function listDestinationsForPicker(
     kind: string;
     distanceKm: number;
     archivePath: string | null;
+    imageUrl: string | null;
     published: boolean;
   }>
 > {
   const result = await client.execute({
     sql:
-      "SELECT id, name, kind, distance_km, archive_path, published FROM destinations WHERE distance_km > 0 AND " +
+      "SELECT id, name, kind, distance_km, archive_path, image_url, published FROM destinations WHERE distance_km > 0 AND " +
       ROW_SCOPE +
       " ORDER BY published DESC, distance_km ASC, name COLLATE NOCASE ASC LIMIT ?",
     args: [limit],

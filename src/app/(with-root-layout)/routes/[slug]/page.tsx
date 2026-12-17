@@ -13,6 +13,7 @@ import {
   ROUTE_COLLECTIONS,
   type CollectionPlaceItem,
 } from "@/lib/destinations/collections";
+import { fallbackDestinationPhoto } from "@/lib/destinations/fallback-photo";
 import { placeKind, placeMapsUrl, placePath } from "@/lib/destinations/model";
 import { listDestinations } from "@/lib/destinations/repository";
 import {
@@ -221,80 +222,94 @@ export default async function RouteCollectionPage({ params }: Props) {
           </Link>
         </div>
 
-        <ol className="divide-y divide-border border-y border-border">
-          {visible.map((item) => (
-            <li
-              key={`${item.id}-${item.href}`}
-              className="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-center"
-            >
-              <div className="flex items-start gap-3.5 min-w-0">
-                {item.imageUrl && (
-                  <div className="hidden h-16 w-24 shrink-0 overflow-hidden rounded-md border border-border bg-muted sm:block">
+        <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {visible.map((item) => {
+            const photo = item.imageUrl || fallbackDestinationPhoto(item.kind, item.name);
+            return (
+              <li
+                key={`${item.id}-${item.href}`}
+                className="flex flex-col overflow-hidden rounded-xl border border-border bg-card lift transition-shadow duration-200 hover:shadow-md"
+              >
+                {item.external ? (
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block aspect-[16/10] w-full overflow-hidden bg-muted"
+                  >
                     <CoverImage
-                      src={item.imageUrl}
+                      src={photo}
                       alt={`${item.name} bike ride destination`}
-                      width={192}
-                      height={128}
-                      className="h-full w-full object-cover"
+                      width={720}
+                      height={450}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
-                  </div>
+                  </a>
+                ) : (
+                  <Link
+                    href={item.href}
+                    className="group block aspect-[16/10] w-full overflow-hidden bg-muted"
+                  >
+                    <CoverImage
+                      src={photo}
+                      alt={`${item.name} bike ride destination`}
+                      width={720}
+                      height={450}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </Link>
                 )}
-                <div className="min-w-0">
+
+                <div className="flex flex-1 flex-col gap-2.5 p-5">
+                  <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">{item.kind}</span>
+                    <span className="tabular-nums">{item.distanceKm} km straight line</span>
+                  </div>
                   {item.external ? (
                     <a
                       href={item.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-lg font-semibold underline decoration-border underline-offset-4 hover:decoration-current"
+                      className="text-lg font-semibold leading-snug underline decoration-border underline-offset-4 hover:decoration-current"
                     >
                       {item.name}
                     </a>
                   ) : (
                     <Link
                       href={item.href}
-                      className="text-lg font-semibold underline decoration-border underline-offset-4 hover:decoration-current"
+                      className="text-lg font-semibold leading-snug underline decoration-border underline-offset-4 hover:decoration-current"
                     >
                       {item.name}
                     </Link>
                   )}
-                  {item.description ? (
-                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                      {item.description}
+                  {(item.description || item.address) && (
+                    <p className="line-clamp-2 text-sm text-muted-foreground">
+                      {item.description ?? item.address}
                     </p>
-                  ) : item.address ? (
-                    <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">
-                      {item.address}
-                    </p>
-                  ) : null}
+                  )}
+                  <div className="mt-auto pt-2">
+                    {item.external ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4"
+                      >
+                        Open in Google Maps
+                      </a>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        className="inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4"
+                      >
+                        Route details
+                      </Link>
+                    )}
+                  </div>
                 </div>
-              </div>
-
-              <div className="text-sm text-muted-foreground sm:text-right">
-                <p className="font-medium text-foreground">{item.kind}</p>
-                <p className="mt-0.5 tabular-nums">{item.distanceKm} km straight line</p>
-              </div>
-
-              <div>
-                {item.external ? (
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4"
-                  >
-                    Google Maps
-                  </a>
-                ) : (
-                  <Link
-                    href={item.href}
-                    className="inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4"
-                  >
-                    Route details
-                  </Link>
-                )}
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       </section>
 

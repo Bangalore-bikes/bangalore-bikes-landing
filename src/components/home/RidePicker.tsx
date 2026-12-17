@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Compass } from "lucide-react";
 
+import { CoverImage } from "@/components/posts/cover-image";
 import {
   Select,
   SelectContent,
@@ -11,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { fallbackDestinationPhoto } from "@/lib/destinations/fallback-photo";
 
 export type PickerDestination = {
   name: string;
@@ -18,6 +20,7 @@ export type PickerDestination = {
   href: string;
   km: number;
   kind: string;
+  imageUrl?: string | null;
   from: string;
   to: string;
 };
@@ -141,26 +144,42 @@ export function RidePicker({
           or another month.
         </p>
       ) : (
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {results.slice(0, 9).map((item) => (
-            <li key={item.slug}>
-              <Link
-                href={item.href}
-                className="lift group flex h-full items-start justify-between gap-3 rounded-xl border border-border bg-card p-4"
-              >
-                <span>
-                  <span className="block font-semibold leading-snug">{item.name}</span>
-                  <span className="mt-1 block text-sm text-muted-foreground">
-                    {item.km} km · {item.kind}
-                  </span>
-                </span>
-                <ArrowUpRight
-                  className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-dixie"
-                  aria-hidden="true"
-                />
-              </Link>
-            </li>
-          ))}
+        <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {results.slice(0, 9).map((item) => {
+            const photo = item.imageUrl || fallbackDestinationPhoto(item.kind, item.name);
+            return (
+              <li key={item.slug}>
+                <Link
+                  href={item.href}
+                  className="lift group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-shadow duration-200 hover:shadow-md"
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
+                    <CoverImage
+                      src={photo}
+                      alt={`${item.name} — ${item.kind} ride near Bangalore`}
+                      width={720}
+                      height={450}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="flex flex-1 items-start justify-between gap-3 p-4">
+                    <span>
+                      <span className="block font-semibold leading-snug group-hover:underline group-hover:underline-offset-4">
+                        {item.name}
+                      </span>
+                      <span className="mt-1 block text-sm text-muted-foreground tabular-nums">
+                        {item.km} km · {item.kind}
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-dixie"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
 
