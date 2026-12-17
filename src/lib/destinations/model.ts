@@ -12,6 +12,7 @@ export type PlaceLike = {
   distanceKm: number;
   description?: string | null;
   category?: string | null;
+  imageUrl?: string | null;
 };
 
 const KIND_LABELS: Record<string, string> = {

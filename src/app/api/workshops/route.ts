@@ -7,6 +7,7 @@ import { errorResponse, jsonError, jsonOk, readJson } from "@/lib/http";
 import { notifyModerators } from "@/lib/notifications";
 import { resolveCoverImageField } from "@/lib/posts/cover-image";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { submitUrls } from "@/lib/seo/indexnow";
 import { listWorkshopsForAdmin } from "@/lib/workshops/directory";
 import {
   submitWorkshop,
@@ -57,6 +58,14 @@ export async function POST(request: Request) {
     });
     if (result.status === "published") {
       revalidatePath("/maintenance/garages");
+      revalidatePath(`/maintenance/garages/${result.slug}`);
+      revalidatePath("/sitemap.xml");
+      const origin =
+        process.env.NEXT_PUBLIC_SITE_URL?.trim() || new URL(request.url).origin;
+      await submitUrls([
+        `${origin}/maintenance/garages`,
+        `${origin}/maintenance/garages/${result.slug}`,
+      ]);
     } else {
       revalidatePath("/moderation");
       await notifyModerators(client, {

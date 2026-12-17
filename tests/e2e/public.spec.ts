@@ -11,6 +11,7 @@ for (const path of [
   "/blogs",
   "/maintenance",
   "/maintenance/garages",
+  "/maintenance/garages/pfb-customs",
   "/maintenance/manuals",
   "/maintenance/sos",
   "/contact",

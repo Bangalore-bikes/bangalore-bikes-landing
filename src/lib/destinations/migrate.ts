@@ -25,6 +25,7 @@ const STATEMENTS = [
     ftid TEXT,
     mid TEXT,
     archive_path TEXT,
+    image_url TEXT,
     published INTEGER NOT NULL DEFAULT 0,
     imported_at TEXT NOT NULL
   )`,
@@ -37,6 +38,11 @@ export async function migrateDestinations(
   client: SqlClient,
 ): Promise<{ statements: number }> {
   for (const sql of STATEMENTS) await client.execute({ sql });
+  const info = await client.execute({ sql: "PRAGMA table_info(destinations)" });
+  const cols = new Set(info.rows.map((row) => String(row.name)));
+  if (!cols.has("image_url")) {
+    await client.execute({ sql: "ALTER TABLE destinations ADD COLUMN image_url TEXT" });
+  }
   return { statements: STATEMENTS.length };
 }
 

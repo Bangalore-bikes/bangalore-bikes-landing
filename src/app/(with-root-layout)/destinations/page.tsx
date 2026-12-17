@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CoverImage } from "@/components/posts/cover-image";
 import { PlacesFilters } from "@/components/destinations/places-filters";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
 import {
@@ -186,6 +187,20 @@ export default async function DestinationsPage({
                 </Link>
               </p>
             )}
+            {kinds.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-muted-foreground">Browse by type:</span>
+                {kinds.slice(0, 8).map((k) => (
+                  <Link
+                    key={k}
+                    href={`/destinations?kind=${encodeURIComponent(k)}`}
+                    className="rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                  >
+                    {k}
+                  </Link>
+                ))}
+              </div>
+            )}
           </section>
 
           <section aria-labelledby="place-results-title">
@@ -228,16 +243,31 @@ export default async function DestinationsPage({
                       className="grid gap-x-6 gap-y-2 py-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
                     >
                       <div className="min-w-0">
-                        <a
-                          href={href ?? placeMapsUrl(place)}
-                          {...(href ? {} : { rel: "noopener noreferrer" })}
-                          className="text-lg font-semibold underline decoration-border underline-offset-4 hover:decoration-current"
-                        >
-                          {place.name}
-                        </a>
-                        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                          {place.address || "No address recorded by Google"}
-                        </p>
+                        <div className="flex items-start gap-3.5">
+                          {place.imageUrl && (
+                            <div className="hidden h-16 w-24 shrink-0 overflow-hidden rounded-md border border-border bg-muted sm:block">
+                              <CoverImage
+                                src={place.imageUrl}
+                                alt={`${place.name} bike ride destination`}
+                                width={192}
+                                height={128}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <a
+                              href={href ?? placeMapsUrl(place)}
+                              {...(href ? {} : { rel: "noopener noreferrer" })}
+                              className="text-lg font-semibold underline decoration-border underline-offset-4 hover:decoration-current"
+                            >
+                              {place.name}
+                            </a>
+                            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                              {place.address || "No address recorded by Google"}
+                            </p>
+                          </div>
+                        </div>
                         {place.lists.length > 0 && (
                           <p className="mt-2 flex flex-wrap gap-2 text-xs">
                             {place.lists.map((entry) => (

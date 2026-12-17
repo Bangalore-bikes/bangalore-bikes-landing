@@ -33,6 +33,7 @@ export type DestinationRecord = {
   mid: string | null;
   /** Set when the 2010 worksheet already has a page for this place. */
   archivePath: string | null;
+  imageUrl?: string | null;
   published: boolean;
 };
 
@@ -51,7 +52,7 @@ const ROW_SCOPE = "source <> 'worksheet'";
 
 const COLUMNS = `id, source, name, kind, address, latitude, longitude,
   distance_km, description, category, tags, lists, ftid, mid, archive_path,
-  published`;
+  image_url, published`;
 
 function parseStringArray(value: unknown): string[] {
   if (typeof value !== "string" || value === "") return [];
@@ -131,6 +132,10 @@ function toDestination(row: Record<string, unknown>): DestinationRecord {
       row.archive_path === null || row.archive_path === undefined
         ? null
         : String(row.archive_path),
+    imageUrl:
+      row.image_url === null || row.image_url === undefined
+        ? null
+        : String(row.image_url),
     published: Number(row.published) === 1,
   };
 }
@@ -425,6 +430,7 @@ export type DestinationUpsertInput = {
   category: string | null;
   tags: string[];
   archivePath: string | null;
+  imageUrl?: string | null;
   published: boolean;
 };
 
@@ -457,6 +463,10 @@ export async function listDestinationsForPicker(
       row.archive_path === null || row.archive_path === undefined
         ? null
         : String(row.archive_path),
+    imageUrl:
+      row.image_url === null || row.image_url === undefined
+        ? null
+        : String(row.image_url),
     published: Number(row.published) === 1,
   }));
 }
@@ -470,8 +480,8 @@ export async function upsertDestinationRecord(
     sql: `INSERT INTO destinations (
             id, source, name, kind, address, latitude, longitude, distance_km,
             description, category, tags, lists, ftid, mid, archive_path,
-            published, imported_at
-          ) VALUES (?, 'community', ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', NULL, NULL, ?, ?, ?)
+            image_url, published, imported_at
+          ) VALUES (?, 'community', ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', NULL, NULL, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             name = excluded.name,
             kind = excluded.kind,
@@ -483,6 +493,7 @@ export async function upsertDestinationRecord(
             category = excluded.category,
             tags = excluded.tags,
             archive_path = excluded.archive_path,
+            image_url = excluded.image_url,
             published = excluded.published,
             imported_at = excluded.imported_at`,
     args: [
@@ -497,6 +508,7 @@ export async function upsertDestinationRecord(
       input.category,
       JSON.stringify(input.tags),
       input.archivePath,
+      input.imageUrl ?? null,
       input.published ? 1 : 0,
       now,
     ],

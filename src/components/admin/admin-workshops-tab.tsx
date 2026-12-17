@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { BengaluruArea } from "@/data/workshops";
+import { BENGALURU_AREAS, type BengaluruArea } from "@/data/workshops";
 import type { ManagedWorkshopRecord } from "@/lib/workshops/directory";
 import type { SubmittedWorkshopRow } from "@/lib/workshops/submissions";
 
@@ -37,11 +37,7 @@ type WorkshopForm = {
   sortOrder: string;
 };
 
-const AREAS: BengaluruArea[] = [
-  "South / JP Nagar & Jayanagar",
-  "South-East / HSR & Koramangala",
-  "East / Whitefield",
-];
+const AREAS: readonly BengaluruArea[] = BENGALURU_AREAS;
 
 const EMPTY_FORM: WorkshopForm = {
   slug: "",

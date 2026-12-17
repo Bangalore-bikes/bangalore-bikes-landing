@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CoverImage } from "@/components/posts/cover-image";
 import {
   placeDescription,
   placeKind,
@@ -21,11 +22,12 @@ export function placeMetadata(place: PlaceLike & { id: string }): Metadata {
   const url = siteOrigin + placePath(place.id);
   const title = placePageTitle(place);
   const description = placeDescription(place);
-  const image = ogImageUrl({
+  const ogFallback = ogImageUrl({
     title: place.name,
     subtitle: description,
     kind: "Place",
   });
+  const image = place.imageUrl ?? ogFallback;
 
   return {
     title: { absolute: title },
@@ -73,6 +75,7 @@ export function PlaceDetail({
               description,
               url,
               touristType: kind,
+              ...(place.imageUrl ? { image: [place.imageUrl] } : {}),
               geo: {
                 "@type": "GeoCoordinates",
                 latitude: place.latitude,
@@ -123,6 +126,20 @@ export function PlaceDetail({
         <p className="mt-5 max-w-prose text-lg leading-relaxed text-muted-foreground">
           {place.description}
         </p>
+        {place.imageUrl && (
+          <div className="mt-6 max-w-3xl overflow-hidden rounded-xl border border-border bg-muted">
+            <div className="aspect-[16/9] w-full">
+              <CoverImage
+                src={place.imageUrl}
+                alt={`${place.name} — ${kind} bike ride destination near Bangalore`}
+                width={1200}
+                height={675}
+                className="h-full w-full object-cover"
+                priority
+              />
+            </div>
+          </div>
+        )}
       </header>
 
       <section

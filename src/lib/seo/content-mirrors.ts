@@ -252,7 +252,7 @@ export function llmsTxt(options: {
       "",
       ...workshops.map(
         (shop) =>
-          `- [${shop.name}](${origin}/maintenance/garages#workshop-${shop.slug}): ${shop.area} (${shop.specialities.join(", ")})`,
+          `- [${shop.name}](${origin}/maintenance/garages/${shop.slug}): ${shop.area} (${shop.specialities.join(", ")})`,
       ),
     );
   }
@@ -347,7 +347,7 @@ export function llmsFullTxt(options: {
     parts.push("## Bengaluru Motorcycle Workshops", "");
     for (const shop of workshops) {
       parts.push(
-        `- [${shop.name}](${origin}/maintenance/garages#workshop-${shop.slug}) (${shop.area}; ${shop.specialities.join(", ")}): ${shop.summary}`,
+        `- [${shop.name}](${origin}/maintenance/garages/${shop.slug}) (${shop.area}; ${shop.specialities.join(", ")}): ${shop.summary}`,
       );
     }
     parts.push("");

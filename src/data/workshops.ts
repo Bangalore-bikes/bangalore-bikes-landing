@@ -1,7 +1,13 @@
-export type BengaluruArea =
-  | "South / JP Nagar & Jayanagar"
-  | "South-East / HSR & Koramangala"
-  | "East / Whitefield";
+export const BENGALURU_AREAS = [
+  "South / JP Nagar & Jayanagar",
+  "South-East / HSR & Koramangala",
+  "East / Whitefield",
+  "North-East / Banaswadi & Indiranagar",
+  "North / Hebbal & Yelahanka",
+  "West / Rajajinagar & Mysuru Road",
+] as const;
+
+export type BengaluruArea = (typeof BENGALURU_AREAS)[number];
 
 export interface WorkshopEntry {
   slug: string;
@@ -94,6 +100,19 @@ export const WORKSHOPS: readonly WorkshopEntry[] = [
       "Independent South Bengaluru garage discussed by riders for general maintenance, mechanical diagnostics and pre-touring checks.",
     disclaimer:
       "Community-mentioned workshop — check hours, parts lead times and charges directly with the shop.",
+    sourceUrl: "https://www.reddit.com/r/bangalorebikes/",
+    sourceLabel: "r/BangaloreBikes community",
+  },
+  {
+    slug: "bengaluru-motorcycles",
+    name: "Bengaluru Motorcycles",
+    area: "North-East / Banaswadi & Indiranagar",
+    specialities: ["Multi-brand Service", "Mid & High CC", "Periodic Maintenance"],
+    attribution: "Community-cited workshop in r/BangaloreBikes discussions",
+    summary:
+      "Independent garage in Ramaiah Layout, Kammanahalli (near Banaswadi / Kalyan Nagar) frequently recommended by East and North-East Bengaluru riders for transparent multi-brand and larger-displacement servicing.",
+    disclaimer:
+      "Community-mentioned workshop — call ahead to confirm appointment availability, bay timings and service estimates.",
     sourceUrl: "https://www.reddit.com/r/bangalorebikes/",
     sourceLabel: "r/BangaloreBikes community",
   },

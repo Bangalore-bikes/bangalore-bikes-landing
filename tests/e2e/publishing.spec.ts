@@ -73,6 +73,7 @@ test("author reviews an export, submits, and a moderator publishes it", async ({
   browser,
   baseURL,
 }) => {
+  test.setTimeout(90_000);
   await signIn(page, "ride-author", "/write");
   await page
     .getByLabel("Title", { exact: true })

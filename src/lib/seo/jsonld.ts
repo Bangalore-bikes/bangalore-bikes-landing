@@ -341,6 +341,38 @@ export function faqItemsJsonLd(
  * Lists Bengaluru motorcycle workshops with only visible directory attributes
  * (no invented ratings or hours).
  */
+export function workshopDetailJsonLd(workshop: {
+  slug: string;
+  name: string;
+  area: string;
+  summary: string;
+  specialities: string[];
+  mapUrl?: string;
+  imageUrl?: string;
+  sourceUrl?: string;
+}): Record<string, unknown> {
+  const url = `${siteOrigin}/maintenance/garages/${workshop.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "MotorcycleRepair",
+    "@id": `${url}#workshop`,
+    name: workshop.name,
+    description: workshop.summary,
+    url,
+    areaServed: workshop.area,
+    knowsAbout: workshop.specialities,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Bengaluru",
+      addressRegion: "Karnataka",
+      addressCountry: "IN",
+    },
+    ...(workshop.imageUrl ? { image: [workshop.imageUrl] } : {}),
+    ...(workshop.mapUrl ? { hasMap: workshop.mapUrl } : {}),
+    ...(workshop.sourceUrl ? { sameAs: [workshop.sourceUrl] } : {}),
+  };
+}
+
 export function workshopsJsonLd(
   workshops: ReadonlyArray<{
     slug: string;
@@ -366,7 +398,7 @@ export function workshopsJsonLd(
         "@type": "MotorcycleRepair",
         name: workshop.name,
         description: workshop.summary,
-        url: `${pageUrl}#workshop-${workshop.slug}`,
+        url: `${pageUrl}/${workshop.slug}`,
         areaServed: workshop.area,
         knowsAbout: workshop.specialities,
         address: {

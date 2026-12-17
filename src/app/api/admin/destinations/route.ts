@@ -11,6 +11,7 @@ import {
   listDestinations,
   upsertDestinationRecord,
 } from "@/lib/destinations/repository";
+import { resolveCoverImageField } from "@/lib/posts/cover-image";
 import { submitUrls } from "@/lib/seo/indexnow";
 
 export const runtime = "nodejs";
@@ -36,6 +37,7 @@ const destinationPayloadSchema = z
     category: z.string().trim().max(80).nullable().optional(),
     tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
     archivePath: z.string().trim().max(200).nullable().optional(),
+    imageUrl: z.string().trim().url().max(2048).nullable().optional(),
     published: z.boolean().default(false),
   })
   .strict();
@@ -83,8 +85,10 @@ async function save(request: Request) {
   const guard = await requireAdmin(request);
   if (!guard.ok) return jsonError(guard.status, guard.message);
 
-  const body = await readJsonObject(request);
-  if (!body) return jsonError(400, "Send a JSON destination object");
+  const rawBody = await readJsonObject(request);
+  if (!rawBody) return jsonError(400, "Send a JSON destination object");
+  const resolved = await resolveCoverImageField(rawBody, { field: "imageUrl" });
+  const body = resolved.body;
 
   const parsed = destinationPayloadSchema.safeParse({
     ...body,
@@ -99,6 +103,10 @@ async function save(request: Request) {
     archivePath:
       typeof body.archivePath === "string" && body.archivePath.trim()
         ? body.archivePath.trim()
+        : null,
+    imageUrl:
+      typeof body.imageUrl === "string" && body.imageUrl.trim()
+        ? body.imageUrl.trim()
         : null,
   });
   if (!parsed.success) {
@@ -123,6 +131,7 @@ async function save(request: Request) {
     category: parsed.data.category ?? null,
     tags: parsed.data.tags,
     archivePath: parsed.data.archivePath ?? null,
+    imageUrl: parsed.data.imageUrl ?? null,
     published: parsed.data.published,
   });
 

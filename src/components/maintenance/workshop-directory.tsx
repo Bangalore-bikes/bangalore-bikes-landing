@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { BengaluruArea, WorkshopEntry } from "@/data/workshops";
+import { BENGALURU_AREAS, type BengaluruArea, type WorkshopEntry } from "@/data/workshops";
 import { useAppDispatch, useViewerState } from "@/hooks/use-viewer";
 import { notifyViewerChanged } from "@/lib/viewer-events";
 import { clearViewer } from "@/store/viewer-slice";
@@ -36,9 +36,7 @@ import type { WorkshopReviewRow, WorkshopReviewSummary } from "@/lib/workshops/r
 
 const AREAS: Array<"All" | BengaluruArea> = [
   "All",
-  "South / JP Nagar & Jayanagar",
-  "South-East / HSR & Koramangala",
-  "East / Whitefield",
+  ...BENGALURU_AREAS,
 ];
 
 function formatReviewDate(iso: string): string {
@@ -669,7 +667,14 @@ export function WorkshopDirectory({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1">
-                        <h3 className="text-2xl font-semibold tracking-tight">{workshop.name}</h3>
+                        <h3 className="text-2xl font-semibold tracking-tight">
+                          <Link
+                            href={`/maintenance/garages/${workshop.slug}`}
+                            className="underline decoration-border underline-offset-4 hover:decoration-current"
+                          >
+                            {workshop.name}
+                          </Link>
+                        </h3>
                         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                           <span className="inline-flex items-center gap-1">
                             <MapPin className="size-3.5" aria-hidden="true" />
@@ -709,6 +714,13 @@ export function WorkshopDirectory({
                     </p>
 
                     <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                      <Link
+                        href={`/maintenance/garages/${workshop.slug}`}
+                        className="inline-flex min-h-10 items-center font-medium underline underline-offset-4"
+                      >
+                        Full garage page
+                      </Link>
+
                       <Button
                         type="button"
                         variant="outline"
@@ -762,5 +774,40 @@ export function WorkshopDirectory({
         </div>
       )}
     </div>
+  );
+}
+
+export function WorkshopSlugReviews({
+  workshopSlug,
+  workshopName,
+  initialSummary,
+}: {
+  workshopSlug: string;
+  workshopName: string;
+  initialSummary: WorkshopReviewSummary | null;
+}) {
+  const [summary, setSummary] = useState<WorkshopReviewSummary | null>(initialSummary);
+  return (
+    <section aria-labelledby="workshop-reviews-heading" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="workshop-reviews-heading" className="text-2xl font-semibold">
+          Rider reviews for {workshopName}
+        </h2>
+        {summary && summary.count > 0 ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm font-medium tabular-nums">
+            <Star className="size-3.5 fill-dixie text-dixie" aria-hidden="true" />
+            {summary.averageRating}/5 ({summary.count}{" "}
+            {summary.count === 1 ? "review" : "reviews"})
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">No rider reviews yet</span>
+        )}
+      </div>
+      <WorkshopReviewsPanel
+        workshopSlug={workshopSlug}
+        workshopName={workshopName}
+        onSummaryChange={setSummary}
+      />
+    </section>
   );
 }

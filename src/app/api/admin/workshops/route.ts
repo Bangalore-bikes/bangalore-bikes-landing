@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { jsonError, readJsonObject, requireAdmin } from "@/lib/admin-api";
 import { getPostsClient } from "@/lib/db";
 import { resolveCoverImageField } from "@/lib/posts/cover-image";
+import { submitUrls } from "@/lib/seo/indexnow";
 import {
   deleteWorkshopRecord,
   listWorkshopsForAdmin,
@@ -14,10 +15,14 @@ import { listPendingWorkshops } from "@/lib/workshops/submissions";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function revalidateWorkshops() {
+function revalidateWorkshops(slug?: string) {
   revalidatePath("/");
   revalidatePath("/maintenance");
   revalidatePath("/maintenance/garages");
+  if (slug) revalidatePath(`/maintenance/garages/${slug}`);
+  revalidatePath("/sitemap.xml");
+  revalidatePath("/llms.txt");
+  revalidatePath("/llms-full.txt");
   revalidatePath("/admin");
   revalidatePath("/moderation");
 }
@@ -56,7 +61,15 @@ async function save(request: Request) {
 
   const client = getPostsClient();
   const workshop = await upsertWorkshopRecord(client, parsed.data);
-  revalidateWorkshops();
+  revalidateWorkshops(workshop.slug);
+  if (workshop.published) {
+    const origin =
+      process.env.NEXT_PUBLIC_SITE_URL?.trim() || new URL(request.url).origin;
+    await submitUrls([
+      `${origin}/maintenance/garages`,
+      `${origin}/maintenance/garages/${workshop.slug}`,
+    ]);
+  }
   return Response.json(
     { workshop },
     { headers: { "Cache-Control": "no-store" } },
@@ -76,6 +89,6 @@ export async function DELETE(request: Request) {
   const client = getPostsClient();
   const removed = await deleteWorkshopRecord(client, slug);
   if (!removed) return jsonError(404, "Workshop not found");
-  revalidateWorkshops();
+  revalidateWorkshops(slug);
   return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+  BENGALURU_AREAS,
   WORKSHOPS,
   type BengaluruArea,
   type WorkshopEntry,
@@ -33,11 +34,7 @@ export const workshopAdminSchema = z
       .max(80)
       .optional(),
     name: z.string().trim().min(2).max(80),
-    area: z.enum([
-      "South / JP Nagar & Jayanagar",
-      "South-East / HSR & Koramangala",
-      "East / Whitefield",
-    ]),
+    area: z.enum(BENGALURU_AREAS),
     specialities: z.array(z.string().trim().min(2).max(40)).min(1).max(6),
     attribution: z.string().trim().min(3).max(200),
     summary: z.string().trim().min(15).max(800),
@@ -202,6 +199,16 @@ export async function listWorkshopsForDirectory(
   });
   const seen = new Set(core.map((item) => item.slug));
   return [...core, ...submitted.filter((item) => !seen.has(item.slug))];
+}
+
+export async function getWorkshopBySlug(
+  client: SqlClient,
+  slug: string,
+): Promise<WorkshopEntry | null> {
+  const clean = slug.trim().toLowerCase();
+  if (!clean) return null;
+  const all = await listWorkshopsForDirectory(client);
+  return all.find((item) => item.slug === clean) ?? null;
 }
 
 export async function upsertWorkshopRecord(

@@ -17,6 +17,7 @@ import {
   publicPages,
   siteOrigin,
 } from "@/lib/siteMetadata";
+import { listWorkshopsForDirectory } from "@/lib/workshops/directory";
 
 export const revalidate = 300;
 
@@ -49,12 +50,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Place pages live only in the database; an unavailable database simply
   // contributes no URLs to the sitemap.
   let placeIds: string[] = [];
+  let workshopSlugs: string[] = [];
   if (hasDatabaseConfig()) {
-    try {
-      placeIds = await listPublishedDestinationIds(getPostsClient());
-    } catch {
-      placeIds = [];
-    }
+    const client = getPostsClient();
+    const [loadedPlaceIds, loadedWorkshops] = await Promise.all([
+      listPublishedDestinationIds(client).catch(() => []),
+      listWorkshopsForDirectory(client).catch(() => []),
+    ]);
+    placeIds = loadedPlaceIds;
+    workshopSlugs = loadedWorkshops.map((item) => item.slug);
   }
   const slugs = destinationSlugIndex(destinationArchive.rows);
 
@@ -117,6 +121,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...placeIds.map((id) => ({
       url: siteOrigin + placePath(id),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+    ...workshopSlugs.map((slug) => ({
+      url: `${siteOrigin}/maintenance/garages/${slug}`,
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),

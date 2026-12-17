@@ -325,5 +325,5 @@ test("organizationGeo and workshopsJsonLd describe Bengaluru entities cleanly", 
     workshops: [{ slug: "shop-a", name: "Shop A", area: "East / Whitefield", specialities: ["KTM"] }],
   });
   assert.ok(digest.includes(`${ORIGIN}/destinations/coorg`));
-  assert.ok(digest.includes(`${ORIGIN}/maintenance/garages#workshop-shop-a`));
+  assert.ok(digest.includes(`${ORIGIN}/maintenance/garages/shop-a`));
 });

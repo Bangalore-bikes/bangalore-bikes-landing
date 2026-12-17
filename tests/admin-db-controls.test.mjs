@@ -28,6 +28,7 @@ import {
 import { insertUser, markEmailVerified } from "../src/lib/auth/repository.ts";
 import {
   deleteWorkshopRecord,
+  getWorkshopBySlug,
   listWorkshopsForAdmin,
   listWorkshopsForDirectory,
   upsertWorkshopRecord,
@@ -69,13 +70,15 @@ test("workshops run from DB and support admin CRUD without modifying static file
   try {
     await migratePosts(client);
     const seeded = await listWorkshopsForDirectory(client);
-    assert.ok(seeded.length >= 3);
+    assert.ok(seeded.length >= 7);
     assert.ok(seeded.some((w) => w.slug === "pfb-customs"));
+    const bySlug = await getWorkshopBySlug(client, "bengaluru-motorcycles");
+    assert.equal(bySlug?.area, "North-East / Banaswadi & Indiranagar");
 
     const created = await upsertWorkshopRecord(client, {
       slug: "hebbal-wrench-co",
       name: "Hebbal Wrench Co",
-      area: "East / Whitefield",
+      area: "North / Hebbal & Yelahanka",
       specialities: ["Chain & Sprocket", "Brake Bleed"],
       attribution: "Admin added",
       summary: "Reliable diagnostics and suspension servicing near outer ring road.",
@@ -122,10 +125,13 @@ test("destinations DB CRUD updates picker, published SEO pages, and deletes clea
       category: "Road",
       tags: ["breakfast", "curves"],
       archivePath: null,
+      imageUrl: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc",
       published: true,
     });
     assert.equal(saved.published, true);
-    assert.ok(await getPublishedDestination(client, "kanakapura-twisties"));
+    assert.equal(saved.imageUrl, "https://images.unsplash.com/photo-1558981403-c5f9899a28bc");
+    const pubDest = await getPublishedDestination(client, "kanakapura-twisties");
+    assert.equal(pubDest?.imageUrl, "https://images.unsplash.com/photo-1558981403-c5f9899a28bc");
 
     const picker = await listDestinationsForPicker(client, 100);
     assert.ok(picker.some((p) => p.id === "kanakapura-twisties" && p.published));

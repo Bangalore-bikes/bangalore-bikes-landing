@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
-import type { BengaluruArea, WorkshopEntry } from "../../data/workshops.ts";
+import {
+  BENGALURU_AREAS,
+  type BengaluruArea,
+  type WorkshopEntry,
+} from "../../data/workshops.ts";
 import type { SqlClient, SqlResult } from "../content-store.ts";
 import { slugify, uniqueSlug } from "../posts/slugs.ts";
 
-export const BENGALURU_AREAS: readonly BengaluruArea[] = [
-  "South / JP Nagar & Jayanagar",
-  "South-East / HSR & Koramangala",
-  "East / Whitefield",
-];
+export { BENGALURU_AREAS };
 
 function isSafeHttpsUrl(value: string): boolean {
   if (!value) return true;
@@ -33,11 +33,7 @@ export const workshopSubmissionSchema = z
       .trim()
       .min(3, "Use at least 3 characters for the workshop name")
       .max(80),
-    area: z.enum([
-      "South / JP Nagar & Jayanagar",
-      "South-East / HSR & Koramangala",
-      "East / Whitefield",
-    ]),
+    area: z.enum(BENGALURU_AREAS),
     specialities: z
       .array(z.string().trim().min(2).max(32))
       .min(1, "Add at least one speciality")

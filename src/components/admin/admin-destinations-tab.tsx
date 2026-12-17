@@ -4,6 +4,7 @@ import { ExternalLink, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { ImageUrlField } from "@/components/media/image-url-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +40,7 @@ type DraftForm = {
   category: string;
   tagsText: string;
   archivePath: string;
+  imageUrl: string;
   description: string;
   published: boolean;
 };
@@ -54,6 +56,7 @@ const EMPTY_FORM: DraftForm = {
   category: "",
   tagsText: "",
   archivePath: "",
+  imageUrl: "",
   description: "",
   published: true,
 };
@@ -79,6 +82,7 @@ function toDraftForm(place: DestinationRecord): DraftForm {
     category: place.category ?? "",
     tagsText: place.tags.join(", "),
     archivePath: place.archivePath ?? "",
+    imageUrl: place.imageUrl ?? "",
     description: place.description ?? "",
     published: place.published,
   };
@@ -159,6 +163,7 @@ export function AdminDestinationsTab({ onMutated }: { onMutated?: () => void }) 
           category: editing.category.trim() || null,
           tags,
           archivePath: editing.archivePath.trim() || null,
+          imageUrl: editing.imageUrl.trim() || null,
           description: editing.description.trim() || null,
           published: editing.published,
         }),
@@ -411,6 +416,21 @@ export function AdminDestinationsTab({ onMutated }: { onMutated?: () => void }) 
                   )
                 }
                 placeholder="breakfast, twisties, sunrise"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <ImageUrlField
+                id="dest-image"
+                label="Destination photo URL (optional)"
+                value={editing.imageUrl}
+                onChange={(next) =>
+                  setEditing((prev) => (prev ? { ...prev, imageUrl: next } : null))
+                }
+                placeholder="https://… (or pick a CC0 public photo)"
+                pickerTitle="Choose a destination photo"
+                defaultQuery={editing.name || "karnataka hills motorcycle"}
+                previewAspect="16/9"
               />
             </div>
           </div>
