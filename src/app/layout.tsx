@@ -1,6 +1,7 @@
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { StoreProvider } from "@/components/providers/store-provider";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import "blobatar/motion.css";
 import type { Metadata } from "next";
@@ -119,6 +120,7 @@ export default function RootLayout({
             </ThemeProvider>
           </StoreProvider>
           <Analytics />
+          <SpeedInsights />
         </body>
       </html>
     </ViewTransitions>
