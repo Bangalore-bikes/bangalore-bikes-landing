@@ -116,6 +116,32 @@ export const WORKSHOPS: readonly WorkshopEntry[] = [
     sourceUrl: "https://www.reddit.com/r/bangalorebikes/",
     sourceLabel: "r/BangaloreBikes community",
   },
+  {
+    slug: "lakshmi-bike-works",
+    name: "Lakshmi Bike Works",
+    area: "North / Hebbal & Yelahanka",
+    specialities: ["Multi-brand Service", "KTM & Performance", "Scooters & Commuters"],
+    attribution: "Community-cited workshop in Bengaluru rider threads",
+    summary:
+      "Independent multi-brand motorcycle and scooter workshop in Bhadrappa Layout near Hebbal, cited by North Bengaluru riders for methodical periodic maintenance on both commuters and KTM-class bikes.",
+    disclaimer:
+      "Community-mentioned workshop — confirm pricing, bay wait times and spare part availability before dropping your motorcycle.",
+    sourceUrl: "https://www.reddit.com/r/bangalorebikes/",
+    sourceLabel: "r/BangaloreBikes community",
+  },
+  {
+    slug: "torque-center-zak",
+    name: "Torque Center - Zak",
+    area: "West / Rajajinagar & Mysuru Road",
+    specialities: ["Engine Diagnostics", "Classics & 2-Strokes", "Performance Motorcycles"],
+    attribution: "Community-cited specialist in Bengaluru rider forums",
+    summary:
+      "Veteran West Bengaluru workshop in Vijayanagar known among long-time motorcycle enthusiasts for complex engine rebuilds, troubleshooting, and classic Japanese two-stroke servicing.",
+    disclaimer:
+      "Community-mentioned specialist — call ahead or visit on weekday mornings to discuss diagnostics and turnaround time.",
+    sourceUrl: "https://www.reddit.com/r/bangalorebikes/",
+    sourceLabel: "r/BangaloreBikes community",
+  },
 ];
 
 export function workshopBySlug(slug: string): WorkshopEntry | undefined {

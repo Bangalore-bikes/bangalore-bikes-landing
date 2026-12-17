@@ -9,6 +9,7 @@ import {
 import { getArticles } from "@/lib/content-source";
 import { getMergedRides } from "@/lib/rides/merged";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
+import { ROUTE_COLLECTIONS } from "@/lib/destinations/collections";
 import { listPublishedDestinationIds } from "@/lib/destinations/repository";
 import { placePath } from "@/lib/destinations/model";
 import { listPublished, type PostRow } from "@/lib/posts/repository";
@@ -89,6 +90,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   return [
     ...pages,
+    ...ROUTE_COLLECTIONS.map((col) => ({
+      url: `${siteOrigin}/routes/${col.slug}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.9,
+    })),
     ...wikiGuides.map((guide) => ({
       url: siteOrigin + "/wiki/" + guide.slug,
       changeFrequency: "monthly" as const,

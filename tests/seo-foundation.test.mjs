@@ -230,6 +230,9 @@ test("ride event, profile page, FAQPage, and llms-full.txt emit valid structured
 });
 
 const { ogImageUrl, verifyOgSignature } = await import("../src/lib/seo/og.ts");
+const { filterCollectionPlaces, getRouteCollection, ROUTE_COLLECTIONS } = await import(
+  "../src/lib/destinations/collections.ts"
+);
 
 test("og image URLs carry HMAC signatures and reject unsigned or tampered inputs", () => {
   const secret = "test-og-signing-secret";
@@ -326,4 +329,17 @@ test("organizationGeo and workshopsJsonLd describe Bengaluru entities cleanly", 
   });
   assert.ok(digest.includes(`${ORIGIN}/destinations/coorg`));
   assert.ok(digest.includes(`${ORIGIN}/maintenance/garages/shop-a`));
+  assert.ok(digest.includes(`${ORIGIN}/routes/under-100-km`));
+
+  assert.equal(ROUTE_COLLECTIONS.length, 6);
+  const shortCol = getRouteCollection("under-100-km");
+  assert.ok(shortCol);
+  const filtered = filterCollectionPlaces(shortCol, [
+    { id: "nandi", name: "Nandi", kind: "viewpoint", distanceKm: 60, href: "/destinations/nandi" },
+    { id: "coorg", name: "Coorg", kind: "viewpoint", distanceKm: 212, href: "/destinations/coorg" },
+  ]);
+  assert.deepEqual(
+    filtered.map((item) => item.id),
+    ["nandi"],
+  );
 });

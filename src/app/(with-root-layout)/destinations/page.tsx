@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ROUTE_COLLECTIONS } from "@/lib/destinations/collections";
 import { CoverImage } from "@/components/posts/cover-image";
 import { PlacesFilters } from "@/components/destinations/places-filters";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
@@ -201,6 +202,18 @@ export default async function DestinationsPage({
                 ))}
               </div>
             )}
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-muted-foreground">Ride collections:</span>
+              {ROUTE_COLLECTIONS.map((col) => (
+                <Link
+                  key={col.slug}
+                  href={`/routes/${col.slug}`}
+                  className="rounded-full border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                >
+                  {col.label}
+                </Link>
+              ))}
+            </div>
           </section>
 
           <section aria-labelledby="place-results-title">

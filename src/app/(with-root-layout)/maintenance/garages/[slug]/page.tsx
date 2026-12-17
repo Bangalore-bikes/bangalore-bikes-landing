@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, MapPin } from "lucide-react";
 
+import { ShareStrip } from "@/components/common/share-strip";
 import { CoverImage } from "@/components/posts/cover-image";
 import { WorkshopSlugReviews } from "@/components/maintenance/workshop-directory";
 import { WORKSHOPS, type WorkshopEntry } from "@/data/workshops";
@@ -231,6 +232,11 @@ export default async function WorkshopDetailPage({ params }: Props) {
           </div>
         )}
       </header>
+
+      <ShareStrip
+        url={`${siteOrigin}${path}`}
+        title={`${workshop.name} — ${workshop.area} bike mechanic`}
+      />
 
       <WorkshopSlugReviews
         workshopSlug={workshop.slug}

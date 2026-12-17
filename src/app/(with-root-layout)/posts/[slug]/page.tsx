@@ -7,6 +7,7 @@ import { PostCard } from "@/components/posts/post-card";
 import { PostComments } from "@/components/posts/post-comments";
 import { PostOwnerActions } from "@/components/posts/post-owner-actions";
 import { PostReactions } from "@/components/posts/post-reactions";
+import { ShareStrip } from "@/components/common/share-strip";
 import { CoverImage } from "@/components/posts/cover-image";
 import { Avatar } from "@/components/user/avatar";
 import { getPostsClient, hasDatabaseConfig } from "@/lib/db";
@@ -206,6 +207,8 @@ export default async function PostPage({ params }: Props) {
         </div>
 
         <PostBody html={post.bodyHtml ?? ""} />
+
+        <ShareStrip url={`${siteOrigin}/posts/${post.slug}`} title={post.title} />
 
         <PostReactions postId={post.id} slug={post.slug} />
 

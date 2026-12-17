@@ -1,3 +1,4 @@
+import { ROUTE_COLLECTIONS } from "../destinations/collections.ts";
 import type { WikiGuide } from "../wiki.ts";
 import type { PostRow } from "../posts/repository.ts";
 import type { Destination } from "../wiki.ts";
@@ -200,6 +201,9 @@ export function llmsTxt(options: {
     "",
     `- [Community handbook](${origin}/wiki): every guide in one place.`,
     `- [Destinations](${origin}/destinations): searchable archive of day-ride destinations with distances.`,
+    ...ROUTE_COLLECTIONS.map(
+      (col) => `- [${col.label}](${origin}/routes/${col.slug}): ${col.description}`,
+    ),
     `- Destination pages: every archive record has its own page at ${origin}/destinations/<slug>.`,
     `- [Rider posts](${origin}/posts): ride reports, bike/gear reviews and maintenance notes written by members.`,
     `- [Community rides](${origin}/rides): organizer-confirmed and community-posted ride plans with calendar downloads.`,

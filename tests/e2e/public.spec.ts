@@ -6,6 +6,8 @@ for (const path of [
   "/wiki",
   "/wiki/whatsapp",
   "/destinations",
+  "/routes/under-100-km",
+  "/routes/weekend-tours",
   "/rides",
   "/posts",
   "/blogs",

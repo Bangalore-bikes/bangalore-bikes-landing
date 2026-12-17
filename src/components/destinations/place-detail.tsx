@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ShareStrip } from "@/components/common/share-strip";
 import { CoverImage } from "@/components/posts/cover-image";
 import {
   placeDescription,
@@ -224,6 +225,8 @@ export function PlaceDetail({
           Open this pin in Google Maps
         </a>
       </section>
+
+      <ShareStrip url={url} title={`${place.name} bike ride from Bangalore`} />
 
       {nearby.length > 0 && (
         <section aria-labelledby="nearby-title">

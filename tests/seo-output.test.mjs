@@ -9,6 +9,14 @@ const guideRoutes = JSON.parse(
     "utf8",
   ),
 ).map((guide) => "/wiki/" + guide.slug);
+const routeCollectionPaths = [
+  "/routes/under-100-km",
+  "/routes/breakfast-rides",
+  "/routes/hills-and-ghats",
+  "/routes/waterfalls-and-lakes",
+  "/routes/forts-and-heritage",
+  "/routes/weekend-tours",
+];
 const routes = [
   "/",
   "/wiki",
@@ -21,6 +29,7 @@ const routes = [
   "/maintenance/garages",
   "/maintenance/manuals",
   "/maintenance/sos",
+  ...routeCollectionPaths,
   ...guideRoutes,
 ];
 const indexed = [
@@ -33,6 +42,7 @@ const indexed = [
   "/maintenance",
   "/maintenance/garages",
   "/maintenance/manuals",
+  ...routeCollectionPaths,
   ...guideRoutes,
 ];
 const htmlFor = (path) =>
